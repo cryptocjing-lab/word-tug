@@ -1,0 +1,2002 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>单词拔河</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 布局：一屏应用。上：比分与计时；中：动物运动会拔河场地（中间是泥坑）；下：两队各自的答题区。投屏用，固定浅色。 */
+:root{
+  --bg:#EEF2F9; --card:#FFFFFF; --ink:#16213A; --muted:#5C6884; --rule:#D5DCEA;
+  --red:#DD3B45; --red-soft:#FDE7E8; --blue:#2463E0; --blue-soft:#E3ECFD;
+  --gold:#F6B60B; --gold-soft:#FFF4CF; --grass:#56B870; --grass-dark:#48A862; --hill:#8FD49B;
+  --sky-top:#9FD4FF; --sky-low:#E6F5FF; --mud:#6B4423; --mud-dark:#4E3119;
+  --sk-shan:#178FB3; --sk-duo:#B8651A; --sk-ti:#238A52;
+  --rope:#C79A5B; --rope-dark:#9E7440; --ok:#1E9E62; --bad:#C9303A;
+  --f-en:"Comic Sans MS","Chalkboard SE","Arial Rounded MT Bold","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --f-zh:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --f-show:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-zh);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  box-sizing:border-box;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+input,textarea{-webkit-user-select:text;user-select:text}
+*{box-sizing:border-box}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.app{height:100%;display:flex;flex-direction:column;gap:10px;padding-block:10px}
+
+/* 顶栏 */
+.bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.team{display:flex;align-items:baseline;gap:8px;font-weight:700;min-width:0}
+.team.blue{justify-content:flex-end}
+.tname{font-family:var(--f-show);font-size:clamp(20px,2.6vw,36px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team.red .tname{color:var(--red)} .team.blue .tname{color:var(--blue)}
+.tscore{font-family:var(--f-en);font-weight:900;font-size:clamp(22px,3vw,40px);font-variant-numeric:tabular-nums}
+.tlabel{color:var(--muted);font-size:clamp(11px,1.1vw,15px);white-space:nowrap}
+.mid{display:flex;align-items:center;gap:8px}
+.clock{font-family:var(--f-en);font-weight:900;font-size:clamp(28px,4vw,56px);line-height:1;
+  font-variant-numeric:tabular-nums;background:var(--ink);color:#fff;border-radius:12px;padding:6px 16px;min-width:2.6em;text-align:center}
+.clock.paused{background:var(--gold);color:var(--ink)}
+.clock.final{background:var(--bad);animation:tick 1s infinite}
+@keyframes tick{0%{transform:scale(1.18)}30%{transform:scale(1)}}
+.tool{border:2px solid var(--rule);background:var(--card);border-radius:10px;padding:6px 10px;font-size:13px;color:var(--muted);white-space:nowrap}
+
+/* 场地 */
+.arena{position:relative;flex:1 1 0;min-height:150px;border-radius:18px;overflow:hidden;border:3px solid var(--ink);
+  background:linear-gradient(var(--sky-top),var(--sky-low) 78%)}
+.arena.shake{animation:shake .32s}
+@keyframes shake{20%{transform:translate(-6px,3px)}40%{transform:translate(6px,-3px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(4px,2px)}}
+.sun{position:absolute;right:7%;top:14%;height:16%;aspect-ratio:1;border-radius:50%;background:var(--gold);box-shadow:0 0 0 1.2vh rgba(246,182,11,.25)}
+.cloud{position:absolute;height:7%;aspect-ratio:3.2;border-radius:99px;background:#fff;opacity:.9;animation:drift 40s linear infinite alternate}
+.cloud.a{left:8%;top:18%} .cloud.b{left:52%;top:28%;height:5%;animation-duration:55s}
+@keyframes drift{to{transform:translateX(12vw)}}
+.hill{position:absolute;bottom:18%;height:26%;border-radius:50% 50% 0 0;background:var(--hill)}
+.hill.a{left:-8%;width:52%} .hill.b{right:-10%;width:60%;height:20%}
+.grass{position:absolute;left:0;right:0;bottom:0;height:21%;border-top:3px solid var(--ink);
+  background:repeating-linear-gradient(90deg,var(--grass) 0 7%,var(--grass-dark) 7% 14%)}
+.bunting{position:absolute;left:0;right:0;top:0;height:7%;display:flex;border-top:3px solid var(--ink)}
+.bunting i{flex:1;clip-path:polygon(0 0,100% 0,50% 100%)}
+.pit{position:absolute;left:50%;top:80%;width:15%;height:11%;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(ellipse at 50% 35%,var(--mud) 0 55%,var(--mud-dark) 56%);border:3px solid var(--ink)}
+.rig{position:absolute;inset:0;transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
+.rig.finale{transition:transform .9s cubic-bezier(.5,0,.8,.4)}
+.rope{position:absolute;left:-20%;right:-20%;top:71.3%;height:clamp(6px,1.4vh,12px);transform:translateY(-50%);border-radius:99px;
+  background:repeating-linear-gradient(115deg,var(--rope) 0 9px,var(--rope-dark) 9px 18px);border:2px solid var(--ink)}
+.flag{position:absolute;left:50%;top:71.3%;width:5px;height:20%;transform:translate(-50%,-100%);background:var(--ink);border-radius:3px}
+.flag::after{content:"";position:absolute;left:5px;top:0;border-style:solid;border-width:1.6vh 0 1.6vh 3.2vh;
+  border-color:transparent transparent transparent var(--gold)}
+.fig{position:absolute;top:36%;height:46%;aspect-ratio:100/147;transform:translateX(-50%)}
+.fig.red{--s:-1} .fig.blue{--s:1}
+.mv{height:100%;transform-origin:50% 100%;transition:scale .25s}
+.fig.big .mv{scale:1.14}
+.tilt{height:100%;transform-origin:50% 98%;animation:bob .7s ease-in-out infinite alternate}
+.tilt svg{display:block;width:100%;height:100%;overflow:visible}
+@keyframes bob{from{transform:rotate(calc(var(--s)*6deg))}to{transform:rotate(calc(var(--s)*11deg))}}
+.fig.yank .tilt{animation:yank .3s ease-out}
+@keyframes yank{0%{transform:rotate(calc(var(--s)*8deg))}40%{transform:rotate(calc(var(--s)*27deg))}100%{transform:rotate(calc(var(--s)*8deg))}}
+.fig.fire .tilt{filter:drop-shadow(0 0 .7vh #FFB300) drop-shadow(0 -.6vh 1.4vh #FF5A00)}
+.fig.slip .tilt{animation:none;transform:rotate(calc(var(--s)*82deg)) translateY(-6%);transition:transform .18s}
+.fig.cheer .tilt{animation:hop .34s ease-out infinite alternate}
+@keyframes hop{from{transform:translateY(0)}to{transform:translateY(-16%)}}
+.fig.muddy .tilt{animation:none;transform:translateY(13%) rotate(calc(var(--s)*-14deg));filter:sepia(1) saturate(1.5) brightness(.5)}
+.m{display:none}
+[data-mood="normal"] .m-normal,[data-mood="happy"] .m-happy,[data-mood="strain"] .m-strain,
+[data-mood="dizzy"] .m-dizzy,[data-mood="scared"] .m-scared{display:inline}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.warn{position:absolute;top:0;bottom:0;width:50%;opacity:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(221,59,69,.6),rgba(221,59,69,0))}
+.warn.l{left:0} .warn.r{right:0;transform:scaleX(-1)}
+.arena.danger-red .warn.l,.arena.danger-blue .warn.r{animation:warn .55s ease-in-out infinite alternate}
+@keyframes warn{from{opacity:.15}to{opacity:1}}
+.pop{position:absolute;top:26%;transform:translateX(-50%);font-family:var(--f-en);font-weight:900;font-size:clamp(22px,4vw,54px);
+  -webkit-text-stroke:2px #fff;paint-order:stroke fill;pointer-events:none;animation:rise .85s ease-out forwards;white-space:nowrap}
+.pop.red{color:var(--red)} .pop.blue{color:var(--blue)}
+.pop.big{font-family:var(--f-show);font-size:clamp(26px,5vw,68px);color:var(--gold);-webkit-text-stroke:2px var(--ink)}
+@keyframes rise{from{opacity:0;margin-top:6%}20%{opacity:1}to{opacity:0;margin-top:-8%}}
+.banner{position:absolute;left:50%;top:12%;transform:translateX(-50%);max-width:92%;text-align:center;
+  font-family:var(--f-show);font-size:clamp(20px,3.6vw,52px);line-height:1.15;padding:8px 22px;border-radius:16px;
+  background:var(--ink);color:#fff;box-shadow:0 6px 0 rgba(22,33,58,.25);animation:drop .3s cubic-bezier(.3,1.6,.5,1)}
+@keyframes drop{from{transform:translateX(-50%) scale(.5);opacity:0}}
+.banner.gold{background:var(--gold);color:var(--ink)}
+.banner.red{background:var(--red)} .banner.blue{background:var(--blue)}
+
+/* 答题区 */
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.panel{position:relative;min-width:0;background:var(--card);border:4px solid;border-radius:18px;padding:10px 12px 12px;
+  display:flex;flex-direction:column;gap:8px}
+.panel.red{border-color:var(--red)} .panel.blue{border-color:var(--blue)}
+.panel.gold{border-color:var(--gold);background:var(--gold-soft)}
+.panel.hit{animation:hit .25s}
+@keyframes hit{40%{transform:scale(1.025)}}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:clamp(12px,1.3vw,17px);font-weight:700}
+.panel.red .who{color:var(--red)} .panel.blue .who{color:var(--blue)}
+.streak{font-family:var(--f-en);background:var(--gold);border-radius:999px;padding:1px 10px;white-space:nowrap}
+.prompt{font-family:var(--f-en);font-weight:900;font-size:clamp(24px,4.4vw,60px);line-height:1.1;text-align:center;
+  min-height:1.2em;overflow-wrap:anywhere}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{display:flex;align-items:center;gap:8px;min-width:0;text-align:left;border:3px solid var(--rule);background:var(--card);
+  border-radius:12px;padding:clamp(8px,1.2vh,16px) 10px;font-family:var(--f-en);font-weight:700;font-size:clamp(15px,2vw,28px);
+  touch-action:manipulation}
+.opt span:last-child{min-width:0;overflow-wrap:anywhere}
+.panel.red .opt:hover{border-color:var(--red)} .panel.blue .opt:hover{border-color:var(--blue)}
+.key{flex:none;font-size:.62em;font-weight:900;width:1.9em;height:1.9em;display:grid;place-items:center;border-radius:6px;
+  background:var(--ink);color:#fff}
+.opt.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.no{background:var(--bad);border-color:var(--bad);color:#fff}
+.veil{position:absolute;top:6px;right:8px;padding:3px 14px;text-align:center;font-weight:700;font-size:clamp(12px,1.4vw,18px);
+  background:var(--ink);color:#fff;border-radius:999px}
+.panel.dim .opts{opacity:.45}
+
+.energy{display:flex;gap:4px}
+.energy i{width:clamp(14px,2vw,28px);height:clamp(10px,1.3vw,18px);border-radius:4px;border:2px solid var(--ink);background:var(--card);transform:skewX(-12deg)}
+.energy i.on{background:var(--gold)}
+.ult{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;border:3px solid var(--rule);border-radius:999px;
+  background:var(--bg);padding:6px 10px;font-family:var(--f-show);font-size:clamp(14px,1.9vw,26px);color:var(--muted);touch-action:manipulation}
+.ult .key{font-family:var(--f-en)}
+.ult.ready{color:var(--ink);border-color:var(--ink);background:var(--gold);animation:ready .6s infinite alternate}
+@keyframes ready{to{box-shadow:0 0 0 6px rgba(246,182,11,.45);transform:scale(1.02)}}
+.cost{font-family:var(--f-zh);font-weight:700;font-size:.62em;background:var(--card);border:2px solid var(--rule);border-radius:999px;padding:1px .7em;white-space:nowrap}
+.cut{position:absolute;inset:0;z-index:3;background:rgba(22,33,58,.6);overflow:hidden}
+.band{position:absolute;left:-5%;right:-5%;top:20%;height:60%;display:flex;align-items:center;justify-content:center;gap:3%;
+  transform:skewY(-5deg);border-block:5px solid var(--ink);animation:slash .28s cubic-bezier(.2,1.4,.5,1)}
+.cut.red .band{background:var(--red)}
+.cut.blue .band{background:var(--blue);flex-direction:row-reverse;--from:100%}
+@keyframes slash{from{transform:skewY(-5deg) translateX(var(--from,-100%))}}
+.face{height:120%;aspect-ratio:84/98;transform:skewY(5deg);flex:none}
+.face svg{display:block;width:100%;height:100%;overflow:visible}
+.uname{transform:skewY(5deg);font-family:var(--f-show);font-size:clamp(30px,7vw,110px);line-height:1;color:#fff;
+  -webkit-text-stroke:.04em var(--ink);paint-order:stroke fill;white-space:nowrap}
+@keyframes shan{0%,100%{transform:translateX(0) skewX(0)}25%{transform:translateX(-22%) skewX(12deg)}50%{transform:translateX(0)}75%{transform:translateX(22%) skewX(-12deg)}}
+@keyframes duo{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes ti{0%,100%{transform:translateY(0) rotate(0)}40%{transform:translateY(-14%) rotate(-18deg)}60%{transform:translateY(-14%) rotate(14deg)}}
+.cut.mv-shan .face svg,.fig.mv-shan .mv{animation:shan .4s ease-in-out infinite}
+.cut.mv-duo .face svg,.fig.mv-duo .mv{animation:duo .09s linear infinite}
+.cut.mv-ti .face svg,.fig.mv-ti .mv{animation:ti .5s ease-in-out infinite}
+.uname small{display:block;font-size:.3em;-webkit-text-stroke:0;margin-bottom:.3em}
+
+/* 浮层 */
+.overlay{position:fixed;inset:0;z-index:5;display:flex;overflow:auto;background:rgba(22,33,58,.62);
+  padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+.card{margin:auto;width:min(620px,100%);background:var(--card);border-radius:22px;border:4px solid var(--ink);padding:20px 24px;
+  display:flex;flex-direction:column;gap:12px}
+.card h1{margin:0;font-family:var(--f-show);font-weight:400;font-size:clamp(32px,6vw,50px);line-height:1;text-wrap:balance}
+.card h1 em{font-style:normal;color:var(--red)} .card h1 b{font-weight:400;color:var(--blue)}
+.rules{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:3px;font-size:14px;line-height:1.5}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tcfg{min-width:0;margin:0;border:3px solid;border-radius:14px;padding:8px 10px 10px;display:flex;flex-direction:column;gap:8px}
+.tcfg.red{border-color:var(--red);background:var(--red-soft)} .tcfg.blue{border-color:var(--blue);background:var(--blue-soft)}
+.tcfg legend{font-weight:700;font-size:13px;padding:0 6px}
+.tcfg input{width:100%;border:2px solid var(--ink);border-radius:8px;padding:5px 8px;font-family:var(--f-show);font-size:20px;background:var(--card)}
+.pick{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.pick button{padding:4px 2px;border:3px solid transparent;border-radius:10px;background:var(--card);min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700}
+.pick button[aria-pressed="true"]{border-color:var(--ink);background:var(--gold-soft)}
+.pick svg{display:block;width:100%;max-width:54px;height:auto}
+.chip{font-size:11px;font-weight:700;color:#fff;border-radius:999px;padding:0 8px;white-space:nowrap}
+.chip.shan{background:var(--sk-shan)} .chip.duo{background:var(--sk-duo)} .chip.ti{background:var(--sk-ti)}
+.card.wide{width:min(880px,100%)}
+.lead{margin:0;font-size:15px;line-height:1.5}
+.sk3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.skc{min-width:0;display:flex;align-items:center;gap:8px;border:3px solid;border-radius:14px;padding:8px 10px}
+.skc.shan{border-color:var(--sk-shan)} .skc.duo{border-color:var(--sk-duo)} .skc.ti{border-color:var(--sk-ti)}
+.skdemo{flex:none;display:flex;width:clamp(64px,9vw,96px)}
+.skdemo svg{display:block;width:50%;height:auto}
+.skt{min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.35}
+.skt strong{font-family:var(--f-show);font-weight:400;font-size:clamp(18px,2.2vw,24px);line-height:1.1}
+.skc.shan strong{color:var(--sk-shan)} .skc.duo strong{color:var(--sk-duo)} .skc.ti strong{color:var(--sk-ti)}
+.skt small{color:var(--muted);font-size:12px}
+.mine{margin:0;font-size:13px;line-height:1.4;font-weight:700}
+.skdemo.mv-shan svg{animation:shan .5s ease-in-out infinite}
+.skdemo.mv-duo svg{animation:duo .09s linear infinite}
+.skdemo.mv-ti svg{animation:ti .6s ease-in-out infinite}
+.fig.ghost .tilt{opacity:.5}
+.fig.ghost .mv{animation:shan .7s ease-in-out infinite}
+.uname em{display:block;font-family:var(--f-zh);font-style:normal;font-weight:700;font-size:.24em;-webkit-text-stroke:0;margin-top:.5em;white-space:normal}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:15px}
+.row>span:first-child{font-weight:700}
+.seg{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--card);padding:6px 14px;font-family:var(--f-en);font-weight:700}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.check{display:flex;align-items:center;gap:8px;font-size:14px}
+.check input{width:20px;height:20px;accent-color:var(--ink);flex:none}
+.go{border:0;border-radius:14px;background:var(--gold);padding:12px;font-family:var(--f-show);font-size:26px;
+  box-shadow:0 5px 0 var(--rope-dark)}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--rope-dark)}
+.note{margin:0;font-size:13px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.6}
+.stat.red{background:var(--red-soft)} .stat.blue{background:var(--blue-soft)}
+.stat strong{font-family:var(--f-en);font-size:22px;font-variant-numeric:tabular-nums}
+.miss{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.miss li{border:2px solid var(--rule);border-radius:999px;padding:3px 12px;font-size:14px}
+.miss li b{font-family:var(--f-en)}
+h2{margin:0;font-size:15px}
+@media (max-width:640px){
+  .app{gap:6px;padding-block:6px}
+  .opts{gap:6px}
+  .opt{font-size:clamp(14px,4vw,17px);padding:10px 8px;border-width:2px}
+  .prompt{font-size:clamp(22px,7.4vw,34px)}
+  .ult{font-size:14px;padding:6px 8px}
+  .tool{padding:5px 7px;font-size:12px}
+  .clock{font-size:26px;padding:4px 10px}
+  .mid{gap:5px}
+  .card{padding:14px;gap:10px}
+  .tcfg{padding:6px 6px 8px}
+  .tcfg legend{font-size:11px}
+  .btns{flex-wrap:wrap}
+  .key,.tlabel,#fs{display:none}
+  .panel{padding:8px}
+  .pick{grid-template-columns:repeat(3,1fr)}
+  .sk3{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  .rig,.rig.finale{transition:none}
+  .tilt,.cloud,.clock.final,.arena.shake,.banner,.panel.hit,.ult.ready,.band,.face svg,.fig .mv,.skdemo svg{animation:none!important}
+  .arena.danger-red .warn.l,.arena.danger-blue .warn.r{animation:none;opacity:.6}
+}
+.tname,.banner,.pop.big,.go,.ult,.uname,.card h1,.card h1 b,.skt strong,.tcfg input{font-weight:900}
+.tscore{background:var(--card);border:3px solid var(--ink);border-radius:10px;padding:0 .4em;line-height:1.25}
+.tlabel b{font-family:var(--f-en);color:var(--ink)}
+.banner.num{font-family:var(--f-en);font-size:clamp(56px,10vw,150px);padding:0 .45em;top:22%}
+.seg{flex-wrap:wrap}
+textarea{width:100%;border:2px solid var(--ink);border-radius:10px;padding:8px 10px;font:inherit;font-size:16px;line-height:1.5;background:var(--card);color:var(--ink);resize:vertical}
+.btns{display:flex;gap:10px;align-items:stretch}
+.btns .go{flex:1}
+.tool.big{font-size:16px;font-weight:700;padding:8px 16px;border-color:var(--ink);color:var(--ink);border-radius:14px}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.word{border:2px solid var(--rule);border-radius:999px;padding:4px 14px;font-size:15px;background:var(--card)}
+.word b{font-family:var(--f-en)}
+.miss li{border:0;padding:0}
+.big-score{font-family:var(--f-en);font-weight:900;font-size:22px}
+.dusk{position:absolute;inset:0;opacity:0;transition:opacity 2.5s;background:linear-gradient(#FF9455,#FFCF96 55%,#FFE8C2 78%)}
+.arena.frenzy .dusk{opacity:1}
+.sun{transition:transform 2.5s}
+.arena.frenzy .sun{transform:translateY(150%)}
+.stands{position:absolute;left:0;right:0;top:17%;display:flex;justify-content:space-between;opacity:.6;filter:saturate(.7)}
+.side{width:47%;display:flex;flex-wrap:wrap;align-content:flex-start}
+.fan{width:7.9%;margin-bottom:-3.4%;animation:fanbob .9s ease-in-out infinite alternate;animation-delay:var(--d)}
+.fan:nth-child(13){margin-left:3.9%}
+.fan svg{display:block;width:100%;height:auto}
+@keyframes fanbob{to{transform:translateY(-6%)}}
+.side.hype .fan{animation:fanhop .28s ease-out infinite alternate}
+@keyframes fanhop{to{transform:translateY(-30%)}}
+.board{position:absolute;left:0;right:0;top:50%;height:6%;border-block:3px solid var(--ink);
+  background:linear-gradient(90deg,var(--red) 0 47%,var(--card) 47% 53%,var(--blue) 53%)}
+.arena.danger-red .rope,.arena.danger-blue .rope{animation:taut .08s linear infinite}
+@keyframes taut{50%{transform:translateY(calc(-50% + 2px))}}
+.caster{position:absolute;left:50%;bottom:1.5%;transform:translateX(-50%);max-width:94%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:rgba(22,33,58,.9);color:#fff;border-radius:999px;padding:.25em 1em;font-weight:700;font-size:clamp(12px,1.7vw,24px);z-index:1}
+.caster b{color:var(--gold)}
+.caster.in{animation:castin .25s}
+@keyframes castin{from{transform:translateX(-50%) translateY(60%);opacity:0}}
+.bubble{position:absolute;top:26%;transform:translateX(-50%);background:var(--card);border:3px solid var(--ink);border-radius:14px;
+  padding:.1em .6em;font-weight:900;font-size:clamp(13px,2vw,28px);white-space:nowrap;animation:bub 1.1s ease-out forwards}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-9px;width:12px;height:12px;background:var(--card);
+  border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:translateX(-50%) rotate(45deg)}
+@keyframes bub{0%{transform:translateX(-50%) scale(.3);opacity:0}15%{transform:translateX(-50%) scale(1.1);opacity:1}25%{transform:translateX(-50%) scale(1)}85%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.fan,.side.hype .fan,.caster.in,.arena.danger-red .rope,.arena.danger-blue .rope{animation:none}.dusk,.sun{transition:none}}
+.prompt small{font-family:var(--f-zh);font-size:.5em;margin-left:.6em;color:var(--muted);white-space:nowrap}
+.arena[data-theme="snow"]{--grass:#EAF3FB;--grass-dark:#D6E5F3;--hill:#F7FBFF;--sky-top:#B4C9E4;--sky-low:#EEF4FA}
+.arena[data-theme="beach"]{--grass:#F3DCA6;--grass-dark:#E9CB88;--hill:#55BFD4;--sky-top:#7CCFF5;--sky-low:#E0F6FF}
+.arena[data-theme="night"]{--grass:#2F7A52;--grass-dark:#286A48;--hill:#2B5A47;--sky-top:#18214A;--sky-low:#4B5090}
+.arena[data-theme="night"] .sun{background:#F6F2CF;box-shadow:0 0 0 1.2vh rgba(246,242,207,.2)}
+.arena[data-theme="night"] .cloud{opacity:.25}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:8%;height:clamp(96px,19vh,150px)}
+.pwin,.plose{display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.pwin{height:100%} .plose{height:68%}
+.pwin svg,.plose svg{display:block;flex:1 1 0;min-height:0;width:auto;overflow:visible}
+.pwin svg{animation:hop .34s ease-out infinite alternate}
+.plose svg{filter:sepia(1) saturate(1.5) brightness(.5)}
+.plose.tie svg{filter:none}
+.crown{flex:none;width:44px;aspect-ratio:2;background:var(--gold);margin-bottom:2px;
+  clip-path:polygon(0 100%,0 20%,25% 60%,50% 0,75% 60%,100% 20%,100% 100%);animation:hop .34s ease-out infinite alternate}
+.awards{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.awards li{background:var(--gold-soft);border:2px solid var(--gold);border-radius:999px;padding:3px 12px;font-size:14px;font-weight:700}
+@media (prefers-reduced-motion:reduce){.pwin svg,.crown{animation:none}}
+.fig .p-head{transform-origin:50px 66px;animation:hd 1.3s ease-in-out infinite alternate}
+@keyframes hd{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+.fig .p-tail{transform-origin:31px 99px;animation:wag .5s ease-in-out infinite alternate}
+@keyframes wag{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+.fig .p-legb{animation:stepa .7s ease-in-out infinite alternate}
+.fig .p-legf{animation:stepb .7s ease-in-out infinite alternate}
+@keyframes stepa{to{transform:translateY(-2.5px)}}
+@keyframes stepb{from{transform:translateY(-2.5px)}}
+.fig .p-arms,.pwin .p-arms{transform-origin:61px 76px}
+.fig.yank .p-arms{animation:armpull .3s ease-out}
+@keyframes armpull{40%{transform:translateX(-8px) rotate(-6deg)}}
+.fig.slip .p-legb,.fig.slip .p-legf{transform-origin:45px 98px;animation:flail .22s linear infinite alternate}
+.fig.slip .p-arms{animation:flail .2s linear infinite alternate}
+@keyframes flail{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+.fig.cheer .p-arms,.pwin .p-arms{animation:wave .3s ease-in-out infinite alternate}
+@keyframes wave{from{transform:rotate(-68deg)}to{transform:rotate(-95deg)}}
+.fig.mv-ti .p-legf{transform-origin:60px 98px;animation:legkick .5s ease-in-out infinite}
+@keyframes legkick{0%,100%{transform:rotate(0)}50%{transform:rotate(-75deg)}}
+.fig.mv-duo .p-head{animation:hd .08s linear infinite alternate}
+.fig.mv-shan .p-legb,.fig.mv-shan .p-legf{animation-duration:.18s}
+.fig.muddy .p-head,.fig.muddy .p-tail,.fig.muddy .p-legb,.fig.muddy .p-legf,.fig.muddy .p-arms{animation:none}
+.panel.lucky{border-color:var(--gold);box-shadow:0 0 0 4px var(--gold-soft),0 0 22px rgba(246,182,11,.7)}
+.panel.lucky::before{content:"幸运题 · 拉力翻倍";position:absolute;top:-15px;left:50%;transform:translateX(-50%);z-index:2;white-space:nowrap;
+  background:var(--gold);color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:1px 14px;font-weight:900;font-size:clamp(12px,1.4vw,18px);
+  animation:ready .6s infinite alternate}
+@media (prefers-reduced-motion:reduce){.fig [class^="p-"],.pwin .p-arms,.panel.lucky::before{animation:none!important}}
+.scene{position:absolute;inset:0;transition:transform .7s ease;transform-origin:50% 88%}
+.arena.danger-red .scene,.arena.danger-blue .scene{transform:scale(1.1)}
+.fig.charged .mv{filter:drop-shadow(0 0 .9vh var(--gold)) drop-shadow(0 0 .3vh #fff)}
+.cut.clash .band{background:linear-gradient(90deg,var(--red) 0 50%,var(--blue) 50%)}
+.ult.duel{background:var(--bad);color:#fff;border-color:var(--ink);animation-duration:.2s}
+@media (prefers-reduced-motion:reduce){.scene{transition:none}}
+.panel.revenge{border-color:var(--bad);box-shadow:0 0 0 4px var(--red-soft),0 0 22px rgba(201,48,58,.6)}
+.panel.revenge::before{content:"复仇题 · 答对拉力翻倍";position:absolute;top:-15px;left:50%;transform:translateX(-50%);z-index:2;white-space:nowrap;
+  background:var(--bad);color:#fff;border:3px solid var(--ink);border-radius:999px;padding:1px 14px;font-weight:900;font-size:clamp(12px,1.4vw,18px);
+  animation:ready .6s infinite alternate}
+#read .card{width:min(900px,100%);align-items:center}
+.readw{font-family:var(--f-en);font-weight:900;font-size:clamp(48px,12vw,150px);line-height:1.1;text-align:center;overflow-wrap:anywhere}
+.readz{font-size:clamp(22px,4vw,48px);font-weight:700;color:var(--muted);text-align:center}
+span.word{display:inline-block}
+@media (prefers-reduced-motion:reduce){.panel.revenge::before{animation:none!important}}
+.chant{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:1vh;padding-top:3%;
+  background:linear-gradient(rgba(22,33,58,.72),rgba(22,33,58,.35) 55%,rgba(22,33,58,0) 80%);pointer-events:none}
+.ch-cap{color:#fff;font-weight:900;font-size:clamp(14px,2.2vw,30px);background:var(--ink);border-radius:999px;padding:.15em 1em}
+.ch-cap b{color:var(--gold);font-size:1.25em}
+.chant.red .ch-cap{background:var(--red)} .chant.blue .ch-cap{background:var(--blue)}
+.ch-row{display:flex;gap:.12em;font-family:var(--f-en);font-weight:900;font-size:min(6.2vw,calc(64vw / var(--n)),11vh);line-height:1}
+.tile{width:1.15em;height:1.4em;display:grid;place-items:center;border-radius:.16em;border:.06em solid var(--ink);background:rgba(255,255,255,.28);color:transparent}
+.tile.on{background:#fff;color:var(--ink);animation:tilein .22s cubic-bezier(.3,1.7,.5,1)}
+@keyframes tilein{from{transform:translateY(-45%) scale(1.5) rotate(-8deg)}}
+.tile.fix{background:transparent;border-color:transparent;color:#fff;width:.6em}
+.chant.done .tile.on{background:var(--gold);animation:tiledone .35s ease-out}
+@keyframes tiledone{40%{transform:scale(1.18)}}
+.ch-zh{color:#fff;font-weight:900;font-size:clamp(18px,3.4vw,46px);-webkit-text-stroke:.05em var(--ink);paint-order:stroke fill}
+@media (prefers-reduced-motion:reduce){.tile.on,.chant.done .tile.on{animation:none}}
+.shot,.slam{position:absolute;z-index:3;display:grid;place-items:center;font-family:var(--f-en);font-weight:900;border:.07em solid var(--ink);
+  border-radius:.2em;pointer-events:none;transform:translate(-50%,-50%)}
+.shot{top:50%;width:1.25em;height:1.25em;font-size:clamp(22px,4.4vw,60px);color:#fff}
+.shot.red{background:var(--red)} .shot.blue{background:var(--blue)}
+.slam{top:48%;font-size:clamp(26px,5.6vw,78px);padding:.05em .4em;color:var(--ink);background:var(--gold);white-space:nowrap;box-shadow:0 .12em 0 rgba(22,33,58,.35)}
+.fig.hit .mv{animation:hitrec .24s ease-out}
+@keyframes hitrec{40%{transform:translateX(calc(var(--s)*10%)) rotate(calc(var(--s)*9deg))}}
+/* 手机竖屏：和电脑对战时只留自己的答题区；两人对战时面对面，对方的答题区倒过来放在上方 */
+@media (max-width:640px) and (orientation:portrait){
+  .arena{flex:0 0 auto;height:min(60vw,34vh)}
+  .panels{flex:1 1 0;min-height:0}
+  .panel{min-height:0}
+  .opts{flex:1 1 0;grid-auto-rows:1fr;min-height:0}
+  .opt{font-size:clamp(17px,5.4vw,26px);justify-content:center;text-align:center}
+  .team{gap:4px}
+  .tname{font-size:15px}
+  .tscore{font-size:18px;border-width:2px;padding:0 .3em}
+  .tool{padding:4px 5px;font-size:11px}
+  .clock{font-size:22px;padding:3px 8px}
+  body.solo .panels{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:6px}
+  body.solo #panel-blue{order:-1;padding:5px 10px}
+  body.pvp #panel-blue,body.pvp #panel-red{flex:1 1 0}
+  body.solo #panel-blue .prompt,body.solo #panel-blue .opts,body.solo #panel-blue .ult{display:none}
+  body.pvp .panels{display:contents}
+  body.pvp #panel-blue{order:1;transform:rotate(180deg)}
+  body.pvp .bar{order:2}
+  body.pvp .arena{order:3}
+  body.pvp #panel-red{order:4}
+}
+/* 手机横屏：整体压缩 */
+@media (max-height:500px){
+  .app{gap:5px;padding-block:5px}
+  .arena{min-height:92px;border-radius:12px}
+  .panels{gap:8px}
+  .panel{padding:4px 8px 6px;gap:4px;border-width:3px;border-radius:12px}
+  .phead{font-size:12px}
+  .prompt{font-size:clamp(18px,3.6vw,30px);min-height:0}
+  .opts{gap:5px}
+  .opt{padding:5px 8px;font-size:clamp(13px,2vw,18px);border-width:2px;border-radius:9px}
+  .ult{padding:3px 8px;font-size:13px;border-width:2px}
+  .key,.tlabel,#fs{display:none}
+  .clock{font-size:22px;padding:3px 10px;border-radius:9px}
+  .tname{font-size:18px} .tscore{font-size:18px;border-width:2px}
+  .tool{padding:4px 7px;font-size:12px}
+  body.solo .panels{grid-template-columns:1fr minmax(120px,26%)}
+  body.solo #panel-blue .opts{display:none}
+  .card{padding:12px 16px;gap:8px}
+  .card h1{font-size:26px}
+  .podium{height:80px}
+}
+.go.alt{background:var(--card);border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink)}
+.go.alt:active{box-shadow:0 2px 0 var(--ink)}
+.lvmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.lv{min-width:0;border:3px solid var(--ink);border-radius:14px;background:var(--card);padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:700;font-size:12px;line-height:1.3}
+.lv svg{display:block;width:46px;height:auto}
+.lv.boss{background:var(--gold-soft);border-color:var(--rope-dark)}
+.lv:disabled{opacity:.45;cursor:not-allowed}
+.lv .st,.stars{color:var(--gold);-webkit-text-stroke:1px var(--rope-dark);letter-spacing:2px}
+.lv .st{font-size:16px}
+.stars{margin:0;font-size:clamp(40px,8vw,64px);line-height:1;text-align:center}
+#camp-pick{flex:1;min-width:230px;max-width:420px}
+.fig.boss .mv{scale:1.22}
+body.camp .tscore{display:none}
+.me{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:3px solid var(--ink);border-radius:14px;padding:8px 12px;background:var(--gold-soft)}
+.me svg{display:block;width:58px;height:auto;flex:none}
+.me .col{flex:1;min-width:170px;display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;line-height:1.4}
+.me .big{font-size:18px;font-weight:900}
+.xpbar{height:14px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--card)}
+.xpbar i{display:block;height:100%;width:0;background:var(--gold);transition:width .9s ease}
+.xpbar.green i{background:var(--ok)}
+.xp{display:flex;flex-direction:column;gap:4px;border:3px solid var(--ink);border-radius:14px;padding:8px 12px;background:var(--gold-soft)}
+.xpline{display:flex;justify-content:space-between;gap:8px;font-weight:900;font-size:16px}
+.xp .note{color:var(--ink);font-weight:700}
+.pick button:disabled{opacity:.45;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){.xpbar i{transition:none}}
+.fold{border:3px solid var(--ink);border-radius:14px;padding:6px 12px;background:var(--card)}
+.fold summary{font-weight:900;font-size:16px;cursor:pointer}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:2px solid var(--rule);font-size:13px}
+.srow>div{display:flex;flex-direction:column;min-width:0}
+.srow b{font-size:15px}
+.rank{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.rank li{display:flex;justify-content:space-between;gap:10px;padding:4px 10px;border-radius:10px;background:var(--bg);font-size:14px}
+.rank li.me-row{background:var(--gold-soft);outline:2px solid var(--gold)}
+select,#who-new{font:inherit;border:2px solid var(--ink);border-radius:8px;padding:5px 8px;background:var(--card);color:var(--ink);-webkit-user-select:text;user-select:text}
+#who-new{width:9em}
+.tool:disabled{opacity:.45;cursor:not-allowed}
+.equip{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.equip button[aria-pressed="true"]{background:var(--gold);border-color:var(--ink);color:var(--ink);font-weight:700}
+.opt.gone{opacity:.12;pointer-events:none}
+</style>
+
+<div class="app">
+  <header class="bar">
+    <div class="team red"><span class="tname" id="tn-red">老虎队</span><span class="tscore" id="wins-red" title="大比分">0</span><span class="tlabel">本局答对 <b id="score-red">0</b> 题</span></div>
+    <div class="mid">
+      <button class="tool" id="snd" type="button" aria-pressed="true">声音 开</button>
+      <button class="tool" id="pause" type="button">暂停</button>
+      <div class="clock" id="clock" aria-label="剩余秒数">90</div>
+      <button class="tool" id="fs" type="button">全屏</button>
+    </div>
+    <div class="team blue"><span class="tlabel">本局答对 <b id="score-blue">0</b> 题</span><span class="tscore" id="wins-blue" title="大比分">0</span><span class="tname" id="tn-blue">熊猫队</span></div>
+  </header>
+
+  <section class="arena" id="arena" aria-label="拔河场地">
+    <div class="dusk"></div>
+    <div class="sun"></div><div class="cloud a"></div><div class="cloud b"></div>
+    <div class="hill a"></div><div class="hill b"></div>
+    <div class="stands" id="stands"></div>
+    <div class="board"></div>
+    <div class="grass"></div>
+    <div class="bunting" id="bunting"></div>
+    <div class="pit"></div>
+    <div class="rig" id="rig">
+      <div class="rope"></div>
+      <div class="flag"></div>
+    </div>
+    <canvas id="fx"></canvas>
+    <div class="warn l"></div><div class="warn r"></div>
+    <div class="banner" id="banner" hidden></div>
+    <div class="caster" id="caster" hidden></div>
+    <div class="chant" id="chant" hidden></div>
+    <div class="cut" id="cut" hidden></div>
+  </section>
+
+  <section class="panels">
+    <div class="panel red" id="panel-red">
+      <div class="phead"><span class="who"></span><span class="streak" hidden></span></div>
+      <div class="prompt"></div>
+      <div class="opts"></div>
+      <div class="veil" hidden></div>
+    </div>
+    <div class="panel blue" id="panel-blue">
+      <div class="phead"><span class="who"></span><span class="streak" hidden></span></div>
+      <div class="prompt"></div>
+      <div class="opts"></div>
+      <div class="veil" hidden></div>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="setup">
+  <div class="card wide">
+    <h1>单词<em>拔</em><b>河</b></h1>
+    <p class="lead">老师先选好词库和时长，再请两位同学上来选动物。</p>
+    <div class="row"><span>词库</span>
+      <div class="seg" id="bank">
+        <button type="button" data-v="g3">三年级</button>
+        <button type="button" data-v="g4">四年级</button>
+        <button type="button" data-v="g5">五年级</button>
+        <button type="button" data-v="g6">六年级</button>
+        <button type="button" data-v="custom">自己的单词</button>
+      </div>
+    </div>
+    <div id="custom-box" hidden>
+      <textarea id="custom" rows="6" aria-label="自己的单词" placeholder="每行一个单词，英文在前，中文在后，例如：&#10;apple 苹果&#10;ice cream 冰淇淋"></textarea>
+    </div>
+    <p class="note" id="bank-msg"></p>
+    <div class="row"><span>一局时长</span>
+      <div class="seg" id="dur">
+        <button type="button" data-v="60">60 秒</button>
+        <button type="button" data-v="90">90 秒</button>
+        <button type="button" data-v="120">120 秒</button>
+      </div>
+    </div>
+    <div class="row"><span>对手</span>
+      <div class="seg" id="mode">
+        <button type="button" data-v="pvp">两人对战</button>
+        <button type="button" data-v="easy">电脑 · 简单</button>
+        <button type="button" data-v="normal">电脑 · 普通</button>
+        <button type="button" data-v="hard">电脑 · 厉害</button>
+      </div>
+    </div>
+    <div class="row"><span>本班难词</span>
+      <label class="check"><input type="checkbox" id="hard-only"> <span id="hard-label">这一局只练难词</span></label>
+      <button class="tool" id="hard-clear" type="button">清空记录</button>
+    </div>
+    <ul class="miss" id="hard"></ul>
+    <div class="row"><span>大比分</span><span class="big-score" id="setup-score">0 : 0</span>
+      <button class="tool" id="reset-score" type="button">清零</button></div>
+    <p class="note" id="sync"></p>
+    <div class="btns">
+      <button class="go alt" id="to-camp" type="button">单人闯关</button>
+      <button class="go" id="to-pick" type="button">课堂对战：选动物</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="start" hidden>
+  <div class="card wide">
+    <h1>选动物</h1>
+    <p class="lead">答对就拉绳，并攒 1 格能量。答得越快拉得越多。攒满 4 格放大招。遇到金色的幸运题，答对拉力翻倍。把对手拉进泥坑就赢。</p>
+    <div class="sk3" id="sk3"></div>
+    <p class="note">对手放大招时，如果你的能量也满了，马上按自己的大招键可以<b>拼招</b>，把它抵消掉。放大招时，动物会把一个单词的字母一个个砸向对手，全班跟着一起拼。</p>
+    <div class="teams">
+      <fieldset class="tcfg red"><legend>左边 · 答题 Q W E R · 大招 1</legend>
+        <input id="name-red" maxlength="6" value="老虎队" aria-label="左边队伍的名字">
+        <div class="pick" id="pick-red"></div>
+        <p class="mine" id="mine-red"></p>
+      </fieldset>
+      <fieldset class="tcfg blue"><legend id="lg-blue">右边 · 答题 U I O P · 大招 0</legend>
+        <input id="name-blue" maxlength="6" value="熊猫队" aria-label="右边队伍的名字">
+        <div class="pick" id="pick-blue"></div>
+        <p class="mine" id="mine-blue"></p>
+      </fieldset>
+    </div>
+    <div class="btns">
+      <button class="tool big" id="to-setup" type="button">老师设置</button>
+      <button class="go" id="go" type="button">开始比赛</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="over" hidden>
+  <div class="card">
+    <h1 id="over-title">获胜</h1>
+    <p class="stars" id="camp-stars" hidden></p>
+    <p class="lead" id="camp-msg" hidden></p>
+    <div class="xp" id="camp-xp" hidden>
+      <div class="xpline"><span id="xp-lv"></span><span id="xp-gain"></span></div>
+      <div class="xpbar"><i id="xp-fill"></i></div>
+      <p class="note" id="xp-note"></p>
+    </div>
+    <div class="podium" id="podium"></div>
+    <p class="lead">大比分 <span class="big-score" id="over-score"></span></p>
+    <ul class="awards" id="awards"></ul>
+    <div class="stats">
+      <div class="stat red" id="stat-red"></div>
+      <div class="stat blue" id="stat-blue"></div>
+    </div>
+    <h2>这一局答错的词（点一下听发音）</h2>
+    <ul class="miss" id="miss"></ul>
+    <div class="btns">
+      <button class="tool big" id="read-go" type="button">全班跟读错词</button>
+      <button class="go alt" id="again" type="button">换人，再来一局</button>
+      <button class="go" id="camp-next" type="button" hidden>下一关</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="camp" hidden>
+  <div class="card wide">
+    <h1>单人闯关</h1>
+    <p class="lead" id="camp-info"></p>
+    <div class="me" id="camp-me"></div>
+    <div class="row"><span>当前玩家</span><select id="who" aria-label="当前玩家"></select>
+      <input id="who-new" maxlength="8" placeholder="新玩家的名字" aria-label="新玩家的名字"><button class="tool" id="who-add" type="button">新建</button></div>
+    <details class="fold"><summary>商店（金币 <b id="coins">0</b>）</summary><div id="shop-body"></div></details>
+    <details class="fold"><summary>排行榜</summary><ol class="rank" id="rank"></ol></details>
+    <div class="row"><span>我的动物</span><div class="pick" id="camp-pick"></div></div>
+    <div class="lvmap" id="lvmap"></div>
+    <div class="btns"><button class="tool big" id="camp-back" type="button">返回设置</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="brief" hidden>
+  <div class="card">
+    <h1 id="brief-title"></h1>
+    <p class="lead" id="brief-foe"></p>
+    <h2 id="brief-h"></h2>
+    <ul class="miss" id="brief-words"></ul>
+    <div class="row"><span>带一个道具</span><div class="equip" id="equip"></div></div>
+    <p class="note">★ 赢下这一关　★★ 正确率 80% 以上　★★★ 正确率 90% 以上，并且连对过 5 题</p>
+    <div class="btns">
+      <button class="tool big" id="brief-back" type="button">返回地图</button>
+      <button class="go" id="brief-go" type="button">开始闯关</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="read" hidden>
+  <div class="card">
+    <p class="lead" id="read-n"></p>
+    <div class="readw" id="read-w"></div>
+    <div class="readz" id="read-z"></div>
+    <button class="tool big" id="read-x" type="button">结束跟读</button>
+  </div>
+</div>
+
+<div class="overlay" id="paused" hidden>
+  <div class="card">
+    <h1>暂停中</h1>
+    <div class="btns">
+      <button class="tool big" id="quit" type="button">结束这一局</button>
+      <button class="go" id="resume" type="button">继续比赛</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const bank = (name, str) => ({name, words: str.split("|").map(x => { const i = x.indexOf(" "); return [x.slice(0, i), x.slice(i + 1)]; })});
+const BANKS = {
+  g3: bank("三年级", "ruler 尺子|pencil 铅笔|eraser 橡皮|crayon 蜡笔|bag 书包|pen 钢笔|book 书|face 脸|ear 耳朵|eye 眼睛|nose 鼻子|mouth 嘴|arm 胳膊|hand 手|head 头|leg 腿|foot 脚|body 身体|red 红色|green 绿色|yellow 黄色|blue 蓝色|black 黑色|white 白色|duck 鸭子|pig 猪|cat 猫|bear 熊|dog 狗|elephant 大象|monkey 猴子|bird 鸟|tiger 老虎|panda 熊猫|bread 面包|juice 果汁|egg 鸡蛋|milk 牛奶|water 水|cake 蛋糕|fish 鱼|rice 米饭"),
+  g4: bank("四年级", "classroom 教室|window 窗户|blackboard 黑板|light 电灯|picture 图画|door 门|floor 地板|computer 电脑|desk 书桌|chair 椅子|storybook 故事书|notebook 笔记本|strong 强壮的|friendly 友好的|quiet 安静的|hair 头发|shoe 鞋|glasses 眼镜|bedroom 卧室|kitchen 厨房|bathroom 浴室|bed 床|phone 电话|table 桌子|sofa 沙发|fridge 冰箱|beef 牛肉|chicken 鸡肉|noodles 面条|soup 汤|vegetable 蔬菜|chopsticks 筷子|bowl 碗|fork 叉子|knife 刀|spoon 勺子|parents 父母|uncle 叔叔|aunt 阿姨|doctor 医生|cook 厨师|driver 司机|farmer 农民|nurse 护士"),
+  g5: bank("五年级", "old 年老的|young 年轻的|funny 有趣的|kind 和蔼的|strict 严格的|polite 有礼貌的|clever 聪明的|shy 害羞的|helpful 乐于助人的|Monday 星期一|Tuesday 星期二|Wednesday 星期三|Thursday 星期四|Friday 星期五|Saturday 星期六|Sunday 星期日|weekend 周末|sandwich 三明治|salad 沙拉|hamburger 汉堡包|tea 茶|fresh 新鲜的|healthy 健康的|delicious 美味的|sweet 甜的|sing 唱歌|dance 跳舞|draw 画画|swim 游泳|clock 时钟|plant 植物|bottle 瓶子|bike 自行车|photo 照片|forest 森林|river 河|lake 湖|mountain 山|tree 树|bridge 桥|building 建筑物|village 村庄|house 房子"),
+  g6: bank("六年级", "science 科学|museum 博物馆|bookstore 书店|cinema 电影院|hospital 医院|crossing 十字路口|turn 转弯|left 左|right 右|straight 笔直地|bus 公共汽车|plane 飞机|taxi 出租车|ship 轮船|subway 地铁|train 火车|slow 慢的|stop 停下|visit 拜访|film 电影|trip 旅行|supermarket 超市|evening 晚上|tonight 今晚|tomorrow 明天|dictionary 词典|postcard 明信片|hobby 业余爱好|puzzle 谜语|factory 工厂|worker 工人|postman 邮递员|businessman 商人|pilot 飞行员|coach 教练|angry 生气的|afraid 害怕的|sad 难过的|worried 担心的|happy 高兴的|wear 穿|deep 深的|count 数数")
+};
+let WORDS = BANKS.g3.words;
+function parseCustom(text) {
+  const out = [], seen = new Set();
+  for (const line of String(text).split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Za-z][A-Za-z '\-.]*?)[\s,，:：=]+([^\x00-\x7F].*?)\s*$/);
+    if (!m) continue;
+    const en = m[1].trim(), zh = m[2].trim().slice(0, 12);
+    if (!en || !zh || seen.has(en.toLowerCase())) continue;
+    seen.add(en.toLowerCase()); out.push([en.slice(0, 24), zh]);
+  }
+  return out;
+}
+const CPU_LV = {easy:{acc:0.6, min:3200, range:2600}, normal:{acc:0.75, min:2300, range:2000}, hard:{acc:0.9, min:1400, range:1500}};
+const STORE = "wordtug.v1";
+const CFG = {bank:"g3", dur:"90", mode:"pvp", custom:"", hardOnly:"0"};
+const SCORE = {red:0, blue:0};
+try {
+  const v = JSON.parse(localStorage.getItem(STORE) || "{}");
+  for (const k in CFG) if (typeof v[k] === "string") CFG[k] = v[k];
+  if (v.score) { SCORE.red = +v.score.red || 0; SCORE.blue = +v.score.blue || 0; }
+} catch (err) {}
+if (!BANKS[CFG.bank] && CFG.bank !== "custom") CFG.bank = "g3";
+if (!["60", "90", "120"].includes(CFG.dur)) CFG.dur = "90";
+if (CFG.mode !== "pvp" && !CPU_LV[CFG.mode]) CFG.mode = "pvp";
+try { if (!localStorage.getItem(STORE) && matchMedia("(max-width:640px),(max-height:500px)").matches) CFG.mode = "normal"; } catch (err) {}
+function modeClass() { const solo = CFG.mode !== "pvp"; document.body.classList.toggle("solo", solo); document.body.classList.toggle("pvp", !solo); }
+function save() { try { localStorage.setItem(STORE, JSON.stringify({...CFG, score: SCORE})); } catch (err) {} touch(); }
+/* 本班难词本：记录每个词答错、答对的次数，跨局保存在这台电脑上 */
+const WSTORE = "wordtug.words.v1";
+let STATS = {};
+try { const v = JSON.parse(localStorage.getItem(WSTORE) || "{}"); if (v && typeof v === "object") STATS = v; } catch (err) {}
+function saveStats() { try { localStorage.setItem(WSTORE, JSON.stringify(STATS)); } catch (err) {} touch(); }
+function stat(t, w, ok) {
+  if (t.id === "blue" && G.cpu) return;
+  const k = w[0].toLowerCase(), e = STATS[k] && typeof STATS[k] === "object" ? STATS[k] : (STATS[k] = {m: 0, k: 0});
+  if (ok) e.k = (+e.k || 0) + 1; else e.m = (+e.m || 0) + 1;
+}
+const hardScore = w => { const e = STATS[w[0].toLowerCase()]; return e ? (+e.m || 0) * 3 - (+e.k || 0) : 0; };
+/* 答错过、之后还没连着答对够多次的词算难词（每错 1 次要答对 3 次才能摘掉） */
+const hardOf = list => list.filter(w => hardScore(w) > 0).sort((a, b) => hardScore(b) - hardScore(a));
+const cpuLv = () => G.campLv || CPU_LV[CFG.mode] || CPU_LV.normal;
+const cpuDelay = () => { const c = cpuLv(); return c.min + Math.random() * c.range; };
+const KEYS = {red:["Q","W","E","R"], blue:["U","I","O","P"]};
+const NAME = {red:"老虎队", blue:"熊猫队"};
+const PICK = {red:"tiger", blue:"panda"};
+const TEAM_HEX = {red:"#DD3B45", blue:"#2463E0"};
+const FIG_X = [35, 26.5, 18];           /* 红队三只动物的位置（%），蓝队镜像 */
+const SHIFT = 0.15;                     /* 拉满时整条绳子移动 15%，对方排头正好进泥坑 */
+const SEG = 20, GOLD_TIME = 10, GOLD_PULL = 20, FREEZE = 1500, MAX_E = 4;
+/* 大招名用的是网络热词，过时了改 name 就行 */
+const SK = {
+  shan:{name:"闪身步", tag:"闪", desc:"闪开！6 秒内对手拉不动你"},
+  duo:{name:"狗熊哆嗦毛", tag:"抖", desc:"抖一抖，对手摔倒 3 秒不能答题"},
+  ti:{name:"浪子踢球", tag:"踢", desc:"飞起一脚，猛拉一大把"}
+};
+const ANIMAL_SK = {tiger:"shan", fox:"shan", panda:"duo", bear:"duo", rabbit:"ti", pig:"ti"};
+const MOVES = ["mv-shan", "mv-duo", "mv-ti"];
+const skillOf = t => SK[ANIMAL_SK[PICK[t.id]]];
+const UKEY = {red:"1", blue:"0"}, ULT_PULL = 18, CUT_SHOW = 0.9, CUT_END = 1.9;
+const esc = v => String(v).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $ = id => document.getElementById(id);
+const arena = $("arena"), rig = $("rig");
+/* 场景层：除了横幅、解说、大招特写，其余都放进来，方便整体推近镜头 */
+const scene = document.createElement("div"); scene.className = "scene";
+[...arena.children].filter(e => !["banner", "caster", "cut"].includes(e.id)).forEach(e => scene.appendChild(e));
+arena.insertBefore(scene, arena.firstChild);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- 动物 ---------- */
+const INK = "#16213A";
+const KIND = {
+  tiger:{name:"老虎", fur:"#F7A531", dark:"#D9831A", limb:"#F7A531", paw:"#FFF1D6", inner:"#FFD9A0", nose:"#B8475F", eye:INK},
+  panda:{name:"熊猫", fur:"#FFFFFF", dark:"#E3E8F0", limb:"#2B2B33", paw:"#2B2B33", inner:"#55555F", nose:INK, eye:"#FFFFFF"},
+  rabbit:{name:"兔子", fur:"#FFF6EE", dark:"#F1DFD2", limb:"#FFF6EE", paw:"#FFFFFF", inner:"#F9AFC0", nose:"#EE7F98", eye:INK},
+  fox:{name:"狐狸", fur:"#F0702C", dark:"#C9531A", limb:"#6B341B", paw:"#6B341B", inner:"#FFE3C7", nose:INK, eye:INK},
+  bear:{name:"小熊", fur:"#B0763F", dark:"#8D5A2B", limb:"#B0763F", paw:"#EBCFA8", inner:"#EBCFA8", nose:"#3A2416", eye:INK},
+  pig:{name:"小猪", fur:"#FBBCCB", dark:"#F29CB1", limb:"#FBBCCB", paw:"#F29CB1", inner:"#F29CB1", nose:"#EE8FA6", eye:INK}
+};
+const TEAM_DARK = {red:"#A82731", blue:"#1848A8"};
+function animal(kind, team, headOnly) {
+  const k = KIND[kind], tc = TEAM_HEX[team], td = TEAM_DARK[team];
+  const S = `stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+  const S2 = `stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+  const L = `stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"`;
+  const mir = d => d + `<g transform="translate(100 0) scale(-1 1)">${d}</g>`;
+  const limb = (d, w, c) => `<path d="${d}" stroke="${INK}" stroke-width="${w + 5}" stroke-linecap="round" fill="none"/><path d="${d}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
+  let ears, marks = "", tail, my = 0, snout = "", teeth = "";
+  const round = inner => mir(`<circle cx="24" cy="17" r="11.5" fill="${kind === "panda" ? "#2B2B33" : k.fur}" ${S}/>` + (inner ? `<circle cx="24.5" cy="17.5" r="5.5" fill="${k.inner}"/>` : ""));
+  const puff = c => `<circle cx="27" cy="100" r="7.5" fill="${c}" ${S}/>`;
+  if (kind === "tiger") {
+    ears = round(true);
+    marks = `<ellipse cx="50" cy="56" rx="14.5" ry="9.5" fill="#FFF4E0"/>` +
+      `<path d="M50 12.5l-2.6 7.5h5.2ZM40 14.5l-1.2 6.5 4.6-1ZM60 14.5l1.2 6.5-4.6-1Z" fill="#4A2C12"/>` +
+      mir(`<path d="M19.6 43l9.5 2.2-9.3 2.6ZM21.5 51.5l8 1.3-6.6 3.6Z" fill="#4A2C12"/>`);
+    tail = limb("M31 99Q9 102 12 82Q13 74 20 76", 7, k.fur) + `<path d="M13 92l7 -1M12.5 83l7 1.5" stroke="#4A2C12" stroke-width="3" stroke-linecap="round"/>`;
+  } else if (kind === "panda") {
+    ears = round(false);
+    marks = mir(`<ellipse cx="37" cy="44" rx="9" ry="10.5" fill="#2B2B33" transform="rotate(-18 37 44)"/>`);
+    tail = puff("#FFFFFF");
+  } else if (kind === "rabbit") {
+    ears = mir(`<g transform="rotate(-9 36 18)"><ellipse cx="36" cy="-3" rx="9" ry="22" fill="${k.fur}" ${S}/><ellipse cx="36" cy="-1.5" rx="4" ry="15" fill="${k.inner}"/></g>`);
+    teeth = `<path d="M47.3 61.5h5.4v4.3q0 1.2-1.2 1.2h-3q-1.2 0-1.2-1.2ZM50 61.5v5.3" fill="#fff" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
+    tail = puff("#FFFFFF");
+  } else if (kind === "fox") {
+    ears = mir(`<path d="M19 27L22-8L46 13Z" fill="${k.fur}" ${S}/><path d="M24.5 18L25 2L37 12.5Z" fill="${k.inner}"/><path d="M22-8L21.2 3L29.5-1.5Z" fill="#5A2A14" ${S2}/>`);
+    marks = `<path d="M20 45Q30 53 42 50.5Q50 47 58 50.5Q70 53 80 45Q78 62 50 68.5Q22 62 20 45Z" fill="#FFF7EC"/>`;
+    tail = `<path d="M32 101Q2 108 7 76Q22 82 33 92Z" fill="${k.fur}" ${S}/><path d="M7 76Q5.5 87 11 94Q14 86 17.5 81.5Z" fill="#FFF7EC" ${S2}/>`;
+  } else if (kind === "bear") {
+    ears = round(true);
+    marks = `<ellipse cx="50" cy="56" rx="13.5" ry="9.5" fill="#EBCFA8"/>`;
+    tail = puff(k.dark);
+  } else {
+    ears = mir(`<path d="M20 27Q13 3 39 12Z" fill="${k.dark}" ${S}/>`);
+    snout = `<ellipse cx="50" cy="52" rx="11" ry="6.8" fill="${k.nose}" stroke="${INK}" stroke-width="2.5"/><ellipse cx="46" cy="52" rx="1.7" ry="2.2" fill="${INK}"/><ellipse cx="54" cy="52" rx="1.7" ry="2.2" fill="${INK}"/>`;
+    my = 2.5;
+    tail = limb("M31 98q-11-1-9-8q2-6 7-2q2 4-3 5", 2.5, k.dark);
+  }
+  const nose = snout || `<path d="M45.5 50.5Q50 48.5 54.5 50.5Q54 55 50 55.5Q46 55 45.5 50.5Z" fill="${k.nose}"/><ellipse cx="48.6" cy="51.4" rx="1.4" ry=".8" fill="#fff" opacity=".7"/>`;
+  const E = k.eye, EL = `stroke="${E}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"`;
+  const mouth = inner => `<g transform="translate(0 ${my})">${inner}</g>`;
+  const eye = x => kind === "panda"
+    ? `<ellipse cx="${x}" cy="44" rx="4.4" ry="5" fill="#fff"/><circle cx="${x}" cy="44.5" r="2.6" fill="${INK}"/><circle cx="${x + 1}" cy="43.3" r="1" fill="#fff"/>`
+    : `<ellipse cx="${x}" cy="44" rx="4.2" ry="5.4" fill="${INK}"/><circle cx="${x + 1.4}" cy="42" r="1.7" fill="#fff"/><circle cx="${x - 1.2}" cy="46.3" r=".8" fill="#fff" opacity=".8"/>`;
+  const blush = kind === "tiger" || kind === "fox" ? "" : mir(`<ellipse cx="27" cy="54" rx="5" ry="3.2" fill="#FF8FA3" opacity=".55"/>`);
+  const faces =
+    `<g class="m m-normal">${eye(38)}${eye(62)}${mouth(`<path d="M44 59Q50 64.5 56 59" ${L}/>${teeth}`)}</g>` +
+    `<g class="m m-happy"><path d="M33 46.5Q38 38 43 46.5M57 46.5Q62 38 67 46.5" ${EL}/>${mouth(`<path d="M42 57Q50 70.5 58 57Z" fill="#B3243A" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="50" cy="62.3" rx="3.6" ry="2.2" fill="#FF8FA3"/>`)}</g>` +
+    `<g class="m m-strain"><path d="M33 40L42 44L33 48M67 40L58 44L67 48" ${EL}/>${mouth(`<rect x="42" y="56.5" width="16" height="8" rx="3" fill="#fff" stroke="${INK}" stroke-width="2.5"/><path d="M42 60.5h16M47.3 56.5v8M52.7 56.5v8" stroke="${INK}" stroke-width="1.5"/>`)}<path d="M82 14q4.5 7 0 9.5q-4.5-2.5 0-9.5" fill="#7CC7F5" stroke="${INK}" stroke-width="2"/></g>` +
+    `<g class="m m-dizzy"><path d="M34 40l8 8M42 40l-8 8M58 40l8 8M66 40l-8 8" ${EL}/>${mouth(`<path d="M42 61q4-5 8 0t8 0" ${L}/>`)}</g>` +
+    `<g class="m m-scared"><circle cx="38" cy="44" r="7" fill="#fff" stroke="${INK}" stroke-width="2"/><circle cx="62" cy="44" r="7" fill="#fff" stroke="${INK}" stroke-width="2"/><circle cx="38" cy="44" r="2.2" fill="${INK}"/><circle cx="62" cy="44" r="2.2" fill="${INK}"/>${mouth(`<ellipse cx="50" cy="61.5" rx="4.5" ry="5" fill="#6B1D24" stroke="${INK}" stroke-width="2.5"/>`)}<path d="M85 20q5 8 0 11q-5-3 0-11" fill="#7CC7F5" stroke="${INK}" stroke-width="2"/></g>`;
+  const foot = x => `<rect x="${x}" y="96" width="12.5" height="18" rx="6" fill="${k.limb}" ${S}/><ellipse cx="${x + 9}" cy="114.5" rx="10" ry="5.2" fill="${k.paw}" ${S}/>`;
+  const body = headOnly ? "" : `<g class="p-tail">${tail}</g><g class="p-legb">${foot(33)}</g><g class="p-legf">${foot(54)}</g>` +
+    `<rect x="28" y="62" width="44" height="42" rx="16" fill="${tc}" ${S}/>` +
+    `<path d="M28.5 91H71.5V93Q71.5 104 57 104H43Q28.5 104 28.5 93Z" fill="${td}" ${S}/>` +
+    `<path d="M30 80h40" stroke="#fff" stroke-width="5" opacity=".9"/><path d="M41 63.5Q50 72 59 63.5" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/>`;
+  const arms = headOnly ? "" :
+    limb("M57 80Q76 83 94 88.5", 5, kind === "panda" || kind === "fox" ? k.limb : k.dark) +
+    limb("M61 76Q80 76 95 84", 6, k.limb) +
+    `<circle cx="61" cy="76" r="6.8" fill="${tc}" ${S}/><circle cx="96" cy="85.5" r="6" fill="${k.paw}" ${S}/>`;
+  const band = `<path d="M20.6 31Q50 20 79.4 31L80.6 37Q50 26 19.4 37Z" fill="${tc}" ${S2}/><path d="M20.5 32l-9.5-3.5 2.5 6.5ZM20 35l-8 5.5 6 2.5Z" fill="${td}" ${S2}/>`;
+  const head = ears +
+    `<ellipse cx="50" cy="40" rx="31" ry="28.5" fill="${k.fur}"/>` + marks +
+    `<ellipse cx="37" cy="19" rx="11" ry="4" fill="#fff" opacity=".3" transform="rotate(-20 37 19)"/>` +
+    `<ellipse cx="50" cy="40" rx="31" ry="28.5" fill="none" ${S}/>` + band + blush + nose + faces;
+  const flip = team === "blue" && !headOnly ? ' transform="translate(100 0) scale(-1 1)"' : "";
+  return `<svg viewBox="${headOnly ? "8 -27 84 98" : "0 -27 100 147"}" aria-hidden="true"><g${flip}>${body}<g class="p-head">${head}</g><g class="p-arms">${arms}</g></g></svg>`;
+}
+
+/* ---------- 状态 ---------- */
+const G = {phase:"idle", pos:0, time:90, dur:90, seg:SEG, cpu:false, cpuSkillAt:0, paused:false, pauseAt:0, hold:0, then:null, goldT:0, gold:null, run:0, beat:0, step:0, heart:0, sec:0};
+const T = {};
+for (const id of ["red","blue"]) {
+  const el = $("panel-" + id);
+  T[id] = {id, dir: id === "red" ? -1 : 1, el, who: el.querySelector(".who"), streakEl: el.querySelector(".streak"),
+    prompt: el.querySelector(".prompt"), opts: el.querySelector(".opts"), veil: el.querySelector(".veil"), btns: [], figs: [],
+    ubtn: null, pips: [], energy:0, lastOk:0, fast:Infinity, qAt:0, stun:false, stunUntil:0, dodgeUntil:0,
+    streak:0, best:0, right:0, total:0, q:null, pending:false, lock:0, out:false, cpuAt:0, queue:[], misses:new Map(), revenge:new Set(), chanted:new Set(), lastWord:null};
+}
+const teams = Object.values(T);
+const other = t => t.id === "red" ? T.blue : T.red;
+
+function buildFigs() {
+  rig.querySelectorAll(".fig").forEach(f => f.remove());
+  for (const t of teams) {
+    t.figs = FIG_X.map(x => {
+      const d = document.createElement("div");
+      d.className = "fig " + t.id + (G.camp && G.camp.boss && t.id === "blue" ? " boss" : ""); d.dataset.mood = "normal";
+      d.style.left = (t.id === "red" ? x : 100 - x) + "%";
+      d.innerHTML = `<div class="mv"><div class="tilt">${animal(PICK[t.id], t.id)}</div></div>`;
+      d.querySelector(".tilt").addEventListener("animationend", e => { if (e.animationName === "yank") d.classList.remove("yank"); });
+      rig.appendChild(d); return d;
+    });
+  }
+}
+function figClass(t, cls, on) { t.figs.forEach(f => f.classList.toggle(cls, on)); }
+function setMood(t, m) { t.figs.forEach(f => f.dataset.mood = m); }
+function moods() {
+  for (const t of teams) {
+    if (t.figs[0].classList.contains("slip")) continue;
+    const lead = G.pos * t.dir;
+    setMood(t, lead >= 30 ? "happy" : lead <= -60 ? "scared" : lead <= -25 ? "strain" : "normal");
+  }
+  FANS.red.dataset.mood = G.pos <= -25 ? "happy" : G.pos >= 50 ? "scared" : "normal";
+  FANS.blue.dataset.mood = G.pos >= 25 ? "happy" : G.pos <= -50 ? "scared" : "normal";
+  arena.classList.toggle("danger-red", G.phase !== "over" && G.pos >= 60);
+  arena.classList.toggle("danger-blue", G.phase !== "over" && G.pos <= -60);
+}
+
+/* 观众席：左边支持左队，右边支持右队 */
+const FANS = {};
+for (const [cls, id] of [["l", "red"], ["r", "blue"]]) {
+  const side = document.createElement("div");
+  side.className = "side " + cls; side.dataset.mood = "normal";
+  const kinds = Object.keys(KIND);
+  for (let i = 0; i < 24; i++) {
+    const f = document.createElement("div");
+    f.className = "fan"; f.style.setProperty("--d", (-Math.random()).toFixed(2) + "s");
+    f.innerHTML = animal(kinds[Math.floor(Math.random() * kinds.length)], id, true);
+    side.appendChild(f);
+  }
+  $("stands").appendChild(side); FANS[id] = side;
+}
+function hype(id, ms) {
+  const sd = FANS[id]; sd.classList.add("hype"); clearTimeout(sd._t);
+  if (ms) sd._t = setTimeout(() => sd.classList.remove("hype"), ms);
+}
+function cast(text) {
+  const c = $("caster");
+  c.hidden = false; c.classList.remove("in"); void c.offsetWidth;
+  c.innerHTML = "<b>解说</b>　" + esc(text); c.classList.add("in");
+}
+function bubble(t, text) {
+  if (t.bub && t.bub.isConnected) return;
+  const d = document.createElement("div");
+  d.className = "bubble"; d.textContent = text;
+  d.style.left = (t.id === "red" ? FIG_X[0] + 3 : 100 - FIG_X[0] - 3) + "%";
+  rig.appendChild(d); t.bub = d; setTimeout(() => d.remove(), 1150);
+}
+function calm() {
+  G.sudden = false; G.frenzy = false; G.lead = 0; G.dz = false; G.bannerT = 0;
+  arena.classList.remove("frenzy");
+  for (const id in FANS) { clearTimeout(FANS[id]._t); FANS[id].classList.remove("hype"); }
+  $("caster").hidden = true; $("chant").hidden = true;
+  arena.querySelectorAll(".shot,.slam").forEach(e => e.remove());
+  rig.querySelectorAll(".bubble").forEach(b => b.remove());
+}
+const YELL = ["稳了！", "来呀！", "嘿哟！", "拿下！", "加油！"];
+
+/* 彩旗 */
+for (let i = 0; i < 18; i++) {
+  const f = document.createElement("i");
+  f.style.background = ["var(--red)", "var(--gold)", "var(--blue)"][i % 3];
+  $("bunting").appendChild(f);
+}
+
+/* ---------- 选项按钮与输入 ---------- */
+for (const t of teams) {
+  for (let i = 0; i < 4; i++) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "opt"; b.id = `opt-${t.id}-${i}`;
+    b.innerHTML = `<span class="key">${KEYS[t.id][i]}</span><span></span>`;
+    b.addEventListener("pointerdown", e => { e.preventDefault(); human(t, i); });
+    b.addEventListener("click", e => { if (e.detail === 0) human(t, i); });
+    t.opts.appendChild(b); t.btns.push(b);
+  }
+}
+for (const t of teams) {
+  const e = document.createElement("span"); e.className = "energy"; e.setAttribute("aria-label", "能量");
+  for (let i = 0; i < MAX_E; i++) e.appendChild(document.createElement("i"));
+  t.el.querySelector(".phead").insertBefore(e, t.streakEl); t.pips = [...e.children];
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "ult"; b.id = `ult-${t.id}`;
+  b.addEventListener("pointerdown", ev => { ev.preventDefault(); humanSkill(t); });
+  b.addEventListener("click", ev => { if (ev.detail === 0) humanSkill(t); });
+  t.el.appendChild(b); t.ubtn = b;
+}
+function human(t, i) { if (t.id === "blue" && G.cpu) return; answer(t, i, performance.now()); }
+function humanSkill(t) { if (t.id === "blue" && G.cpu) return; useSkill(t); }
+addEventListener("keydown", e => {
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === "INPUT") return;
+  const k = e.key.toUpperCase();
+  for (const t of teams) {
+    const i = KEYS[t.id].indexOf(k); if (i >= 0) human(t, i);
+    if (k === UKEY[t.id]) humanSkill(t);
+  }
+});
+
+/* ---------- 声音 ---------- */
+let ac = null, master = null, noiseBuf = null, soundOn = true;
+function audioInit() {
+  if (ac) return;
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = soundOn ? 1 : 0; master.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  } catch (err) { ac = null; }
+}
+function tone(f, dur, type, vol, to, delay) {
+  if (!ac) return;
+  try {
+    const t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t0);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    g.gain.setValueAtTime(vol || 0.1, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.02);
+  } catch (err) {}
+}
+function noise(dur, vol, freq, ftype, to, delay) {
+  if (!ac) return;
+  try {
+    const t0 = ac.currentTime + (delay || 0), s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noiseBuf; s.loop = true; f.type = ftype || "lowpass"; f.frequency.setValueAtTime(freq, t0);
+    if (to) f.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t0); s.stop(t0 + dur + 0.02);
+  } catch (err) {}
+}
+const sfx = {
+  whistle() { tone(2100, 0.12, "square", 0.05); tone(2100, 0.45, "square", 0.05, 2300, 0.16); },
+  pull(n) { noise(0.09, 0.18, 1200, "bandpass"); const f = 440 * Math.pow(2, Math.min(n, 9) / 12); tone(f, 0.13, "triangle", 0.16, f * 1.5); },
+  wrong() { tone(320, 0.38, "sawtooth", 0.09, 80); noise(0.15, 0.12, 500, "lowpass", 0, 0.1); },
+  gold() { [660, 880, 1320].forEach((f, i) => tone(f, 0.16, "triangle", 0.14, 0, i * 0.1)); },
+  goldWin() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.2, "triangle", 0.15, 0, i * 0.08)); noise(0.7, 0.07, 1500, "bandpass", 0, 0.1); },
+  cheer() { noise(0.6, 0.07, 1600, "bandpass"); },
+  splash() { noise(0.6, 0.35, 900, "lowpass", 150); tone(140, 0.3, "sine", 0.25, 50); },
+  win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.24, "triangle", 0.16, 0, i * 0.14)); noise(1.8, 0.09, 1500, "bandpass", 0, 0.2); },
+  tick() { tone(1000, 0.05, "square", 0.05); },
+  mud() { noise(0.35, 0.32, 700, "lowpass", 180); tone(200, 0.2, "sine", 0.2, 70); },
+  ult() { tone(180, 1.1, "sawtooth", 0.09, 1300); noise(1.1, 0.1, 400, "bandpass", 3000); },
+  shield() { tone(400, 0.28, "triangle", 0.15, 950); },
+  heart() { tone(70, 0.14, "sine", 0.35); tone(60, 0.14, "sine", 0.25, 0, 0.18); }
+};
+const MEL = [659,784,0,659,587,0,784,0,523,659,0,523,587,698,784,0];
+const BASS = [131,0,131,0,98,0,98,0,110,0,110,0,87,0,98,0];
+function music(dt) {
+  if (G.gold && G.gold.listen) return;
+  G.beat -= dt; if (G.beat > 0) return;
+  G.beat += G.frenzy ? 0.12 : 0.165;
+  const i = G.step++ % 16;
+  if (MEL[i]) tone(MEL[i], 0.12, "square", 0.022);
+  if (BASS[i]) tone(BASS[i], 0.2, "triangle", 0.07);
+}
+function say(word) {
+  if (!soundOn) return;
+  try { const u = new SpeechSynthesisUtterance(word); u.lang = "en-US"; u.rate = 0.85; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (err) {}
+}
+
+/* ---------- 粒子特效 ---------- */
+const cv = $("fx"), cx = cv.getContext("2d"), P = [];
+let W = 0, H = 0;
+function fit() {
+  const r = arena.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+  W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); cx.setTransform(d, 0, 0, d, 0, 0);
+  /* 场地比较窄（手机竖屏）时把动物排得开一些，免得挤成一团 */
+  (H && W / H < 2.2 ? [33, 20.5, 8] : [35, 26.5, 18]).forEach((v, i) => { FIG_X[i] = v; });
+  for (const t of teams) t.figs.forEach((f, i) => { f.style.left = (t.id === "red" ? FIG_X[i] : 100 - FIG_X[i]) + "%"; });
+}
+addEventListener("resize", fit);
+function emit(x, y, n, o) {
+  if (P.length > 500) return;
+  for (let i = 0; i < n; i++) P.push({x, y, vx: (Math.random() - 0.5) * o.sx + (o.dx || 0), vy: -Math.random() * o.sy - (o.up || 0),
+    g: o.g, life: o.life * (0.6 + Math.random() * 0.4), max: o.life, r: o.r * (0.5 + Math.random()), c: o.c[Math.floor(Math.random() * o.c.length)], sq: o.sq});
+}
+function drawFx(dt) {
+  cx.clearRect(0, 0, W, H);
+  for (let i = P.length - 1; i >= 0; i--) {
+    const p = P[i]; p.life -= dt;
+    if (p.life <= 0) { P.splice(i, 1); continue; }
+    p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    cx.globalAlpha = Math.min(1, p.life / p.max * 1.5); cx.fillStyle = p.c;
+    if (p.sq) cx.fillRect(p.x, p.y, p.r, p.r * 1.6);
+    else { cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.3); cx.fill(); }
+  }
+  cx.globalAlpha = 1;
+}
+const figPx = (t, i) => ((t.id === "red" ? FIG_X[i] : 100 - FIG_X[i]) + G.pos * SHIFT) / 100 * W;
+function dust(t) {
+  FIG_X.forEach((_, i) => emit(figPx(t, i), H * 0.81, 4, {sx: H * 0.3, dx: -t.dir * H * 0.3, sy: H * 0.25, g: H * 0.6, life: 0.5, r: H * 0.014, c: ["#EFE2BF", "#CDB98A"]}));
+}
+function sparks() { emit(W / 2 + G.pos * SHIFT / 100 * W, H * 0.6, 34, {sx: H * 1.4, sy: H * 1.3, g: H * 1.6, life: 0.75, r: H * 0.013, c: ["#F6B60B", "#FFE27A", "#FFFFFF"]}); }
+function splash() { emit(W / 2, H * 0.84, 70, {sx: H * 1.7, sy: H * 1.6, up: H * 0.4, g: H * 3, life: 1.1, r: H * 0.022, c: ["#6B4423", "#8A5A30", "#4E3119"]}); }
+function confetti() {
+  for (let i = 0; i < 90; i++) emit(Math.random() * W, -10, 1, {sx: H * 0.5, sy: 0, up: -H * (0.2 + Math.random() * 0.4), g: H * 0.5, life: 2.6, r: H * 0.02, c: ["#DD3B45", "#2463E0", "#F6B60B", "#56B870"], sq: true});
+}
+function pop(t, text, big) {
+  const d = document.createElement("div");
+  d.className = "pop " + t.id + (big ? " big" : ""); d.textContent = text;
+  d.style.left = (t.id === "red" ? 27 : 73) + G.pos * SHIFT + "%";
+  if (big) d.style.top = "40%";
+  arena.appendChild(d); setTimeout(() => d.remove(), 900);
+}
+function shake() { arena.classList.remove("shake"); void arena.offsetWidth; arena.classList.add("shake"); }
+
+/* ---------- 出题 ---------- */
+const VOW = "aeiou", CON = "bcdfghklmnprstwy";
+const THEMES = [["grass", "草地"], ["snow", "雪地"], ["beach", "沙滩"], ["night", "夜场"]];
+/* 缺字母题：挖掉一个字母（优先挖元音），旁边给中文意思 */
+function letterQ(w) {
+  const en = w[0];
+  if (!/^[A-Za-z]{3,10}$/.test(en)) return null;
+  const idx = []; for (let i = 1; i < en.length; i++) idx.push(i);
+  const vs = idx.filter(i => VOW.includes(en[i]));
+  const pool = vs.length && Math.random() < 0.7 ? vs : idx;
+  const i = pool[Math.floor(Math.random() * pool.length)], ch = en[i].toLowerCase();
+  const src = VOW.includes(ch) ? VOW : CON;
+  const opts = shuffle([ch, ...shuffle(src.split("").filter(c => c !== ch)).slice(0, 3)]);
+  return {word: w, prompt: en.slice(0, i) + "_" + en.slice(i + 1), sub: w[1], opts, answer: opts.indexOf(ch)};
+}
+function newQueue() {
+  const q = shuffle(WORDS.slice());
+  if (CFG.hardOnly !== "1") hardOf(WORDS).slice(0, 6).forEach(w => q.splice(Math.floor(Math.random() * (q.length + 1)), 0, w));
+  return q;
+}
+function buildQ(t, kind, w0) {
+  let w = w0;
+  if (w) {}
+  else if (t) { if (!t.queue.length) t.queue = newQueue(); w = t.queue.pop(); }
+  else w = WORDS[Math.floor(Math.random() * WORDS.length)];
+  const r = Math.random();
+  if (!kind && t && r < 0.25) { const q = letterQ(w); if (q) return q; }
+  const toZh = kind ? kind === "toZh" : r < 0.65;
+  const others = shuffle(WORDS.filter(x => x[0] !== w[0] && x[1] !== w[1])).slice(0, 3);
+  const opts = shuffle([w, ...others]);
+  return {word: w, prompt: toZh ? w[0] : w[1], opts: opts.map(x => toZh ? x[1] : x[0]), answer: opts.indexOf(w)};
+}
+function makeQ(t, kind, w0) {
+  const q = buildQ(t, kind, w0);
+  if (t && t.revenge.has(q.word[0])) { t.revenge.delete(q.word[0]); q.revenge = true; }
+  else if (t && !kind && G.phase !== "idle" && Math.random() < 0.12) q.lucky = true;
+  return q;
+}
+function canSpeak() {
+  try { return soundOn && "speechSynthesis" in window && speechSynthesis.getVoices().some(v => /^en/i.test(v.lang)); } catch (err) { return false; }
+}
+try { speechSynthesis.getVoices(); } catch (err) {}
+function showQ(t, q) {
+  t.q = q; t.pending = false; t.out = false;
+  t.prompt.textContent = q.prompt;
+  if (q.sub) { const sm = document.createElement("small"); sm.textContent = q.sub; t.prompt.appendChild(sm); }
+  t.qAt = performance.now();
+  t.el.classList.toggle("lucky", !!q.lucky); t.el.classList.toggle("revenge", !!q.revenge);
+  t.btns.forEach((b, i) => { b.className = "opt"; b.lastChild.textContent = q.opts[i]; });
+  t.veil.hidden = true; t.el.classList.remove("dim");
+  figClass(t, "slip", false);
+  if (t.stun) { figClass(t, "slip", true); setMood(t, "dizzy"); t.veil.textContent = "被抖倒了！"; t.veil.hidden = false; }
+  paint(t); moods();
+}
+function nextQ(t) {
+  showQ(t, makeQ(t));
+  if (G.camp && t.id === "red" && G.camp.lens > 0) {
+    G.camp.lens--;
+    shuffle([0, 1, 2, 3].filter(i => i !== t.q.answer)).slice(0, 2).forEach(i => t.btns[i].classList.add("gone"));
+  }
+  t.cpuAt = performance.now() + cpuDelay();
+}
+function paint(t) {
+  $("score-" + t.id).textContent = t.right;
+  t.streakEl.hidden = t.streak < 2; t.streakEl.textContent = "连对 ×" + t.streak;
+  const cpu = t.id === "blue" && G.cpu;
+  t.who.textContent = NAME[t.id] + (cpu ? " · 电脑" : "");
+  t.pips.forEach((p, i) => p.classList.toggle("on", i < t.energy));
+  const full = t.energy >= MAX_E;
+  const duel = full && G.phase === "cut" && G.cut && G.cut.stage === 0 && !G.cut.clash && G.cut.team !== t;
+  t.ubtn.classList.toggle("ready", full); t.ubtn.classList.toggle("duel", duel);
+  t.ubtn.innerHTML = `<span class="key">${UKEY[t.id]}</span><span>${duel ? "快按！拼招抵消" : (full ? "放大招：" : "大招：") + skillOf(t).name}</span>` +
+    (full ? "" : `<span class="cost">还差 ${MAX_E - t.energy} 格</span>`);
+  figClass(t, "charged", full);
+}
+function banner(text, cls) {
+  const b = $("banner"); G.bannerT = 0;
+  if (!text) { b.hidden = true; return; }
+  b.hidden = true; void b.offsetWidth;
+  b.textContent = text; b.className = "banner" + (cls ? " " + cls : ""); b.hidden = false;
+}
+/* 答错的词记下来，过两题再考一次 */
+function miss(t, w) { t.misses.set(w, (t.misses.get(w) || 0) + 1); t.queue.splice(Math.max(0, t.queue.length - 2), 0, w); t.revenge.add(w[0]); stat(t, w, false); }
+
+/* ---------- 拉绳 ---------- */
+function gain(t, n) { t.energy = Math.min(MAX_E, t.energy + n); }
+function cutBand(html, cls) {
+  const c = $("cut");
+  c.className = "cut " + cls; c.dataset.mood = "happy"; c.innerHTML = `<div class="band">${html}</div>`; c.hidden = false;
+}
+function useSkill(t) {
+  if (G.paused || t.energy < MAX_E || t.figs[0].classList.contains("slip")) return;
+  const o = other(t), mv = "mv-" + ANIMAL_SK[PICK[t.id]];
+  if (G.phase === "cut") {
+    /* 拼招：对手的大招特写还没结束时放出自己的大招，两边抵消 */
+    const c = G.cut;
+    if (!c || c.stage !== 0 || c.clash || c.team === t) return;
+    t.energy = 0; c.clash = true; c.t = 0; c.show = 1.4;
+    figClass(t, mv, true);
+    cutBand(`<div class="face">${animal(PICK.red, "red", true)}</div><div class="uname">拼招！<em>两个大招互相抵消</em></div><div class="face">${animal(PICK.blue, "blue", true)}</div>`, "clash");
+    setMood(T.red, "strain"); setMood(T.blue, "strain"); paint(T.red); paint(T.blue);
+    sfx.ult(); hype("red", 2000); hype("blue", 2000); cast("拼招！" + NAME[t.id] + "也放出了大招！");
+    return;
+  }
+  if (G.phase !== "play" && G.phase !== "gold") return;
+  const canDuel = o.energy >= MAX_E && !o.figs[0].classList.contains("slip");
+  t.energy = 0;
+  G.cut = {t: 0, stage: 0, team: t, back: G.phase, clash: false, show: canDuel ? 2 : CUT_SHOW, end: 0};
+  G.phase = "cut";
+  figClass(t, mv, true);
+  cutBand(`<div class="face">${animal(PICK[t.id], t.id, true)}</div><div class="uname"><small>${esc(NAME[t.id])}的大招</small>${skillOf(t).name}<em>${skillOf(t).desc}</em></div>`, t.id + " " + mv);
+  setMood(t, "happy"); setMood(o, "scared"); paint(t); paint(o);
+  sfx.ult(); hype(t.id, 2200);
+  cast(NAME[t.id] + "放大招：" + skillOf(t).name + "！" + (canDuel ? NAME[o.id] + "快拼招！" : ""));
+}
+/* 大招拼读的词：优先用这位同学本局答错过的，其次是本班难词，最后是刚答对的词 */
+function ultWord(t) {
+  const fresh = list => list.filter(w => !t.chanted.has(w[0]));
+  const mine = fresh([...t.misses.keys()]);
+  let w = mine[mine.length - 1], why = "刚才答错的词";
+  if (!w) { const h = fresh(hardOf(WORDS)).slice(0, 5); w = h[Math.floor(Math.random() * h.length)]; why = "本班难词"; }
+  if (!w) { w = t.lastWord || WORDS[Math.floor(Math.random() * WORDS.length)]; why = ""; }
+  t.chanted.add(w[0]);
+  return [w, why];
+}
+/* 拼读号子：字母一个个翻出来，每翻一个拽一下绳子，最后整词亮起，大招效果爆发 */
+function startChant(c) {
+  const t = c.team, [w, why] = ultWord(t), chars = [...w[0]];
+  const beats = chars.filter(ch => /[A-Za-z]/.test(ch)).length;
+  c.word = w; c.chars = chars; c.i = 0; c.beat = 0; c.beats = beats; c.q = [];
+  c.total = ANIMAL_SK[PICK[t.id]] === "ti" ? SKUP.ti[skLv(t) - 1] : 8;
+  if (!beats) { finishChant(c); return; }
+  c.step = Math.max(0.2, Math.min(0.32, 1.8 / beats)); c.next = c.t + 0.45;
+  const el = $("chant");
+  el.className = "chant " + t.id; el.style.setProperty("--n", Math.max(chars.length, 4));
+  el.innerHTML = `<div class="ch-cap">全班一起拼：<b>${esc(w[1])}</b>${why ? "（" + why + "）" : ""}</div><div class="ch-row">` +
+    chars.map(ch => /[A-Za-z]/.test(ch) ? `<span class="tile">${esc(ch)}</span>` : `<span class="tile fix">${ch === " " ? "" : esc(ch)}</span>`).join("") +
+    `</div>`;
+  el.hidden = false;
+  say(w[0]);
+}
+function tug(t, amt) {
+  if (performance.now() < other(t).dodgeUntil) return;
+  G.pos = Math.max(-94, Math.min(94, G.pos + t.dir * amt));
+  rig.style.transform = `translateX(${G.pos * SHIFT}%)`;
+  t.figs.forEach(f => { f.classList.remove("yank"); void f.offsetWidth; f.classList.add("yank"); });
+  dust(t);
+}
+const figPct = (t, k) => (t.id === "red" ? FIG_X[k] : 100 - FIG_X[k]) + G.pos * SHIFT;
+function hitFig(f) { f.classList.remove("hit"); void f.offsetWidth; f.classList.add("hit"); }
+function stars(t, k) { emit(figPx(t, k), H * 0.5, 12, {sx: H * 1.1, sy: H * 0.9, g: H * 2, life: 0.5, r: H * 0.014, c: ["#F6B60B", "#FFE27A", "#FFFFFF"]}); }
+/* 把一个字母从本队动物手里扔出去，划弧线砸到对手身上；砸中的那一下绳子才动 */
+function shoot(c) {
+  const t = c.team, o = other(t), k = c.beat % 3, tk = Math.floor(Math.random() * 3), fly = 0.36;
+  const dodge = performance.now() < o.dodgeUntil;
+  const x0 = figPct(t, k), x1 = figPct(o, tk) - (dodge ? t.dir * 32 : 0);
+  const d = document.createElement("div");
+  d.className = "shot " + t.id; d.textContent = c.chars[c.i]; d.style.left = x0 + "%"; arena.appendChild(d);
+  try {
+    d.animate([
+      {left: x0 + "%", top: "50%", transform: "translate(-50%,-50%) rotate(0deg) scale(.6)", easing: "ease-out"},
+      {left: (x0 + x1) / 2 + "%", top: "14%", transform: "translate(-50%,-50%) rotate(180deg) scale(1.15)", easing: "ease-in"},
+      {left: x1 + "%", top: dodge ? "70%" : "50%", transform: "translate(-50%,-50%) rotate(360deg) scale(1)"}
+    ], {duration: fly * 1000, fill: "forwards"});
+  } catch (err) {}
+  const f = t.figs[k]; f.classList.remove("yank"); void f.offsetWidth; f.classList.add("yank");
+  const beat = c.beat;
+  c.q.push({at: c.t + fly, run() {
+    d.remove();
+    if (dodge) return;
+    hitFig(o.figs[tk]); stars(o, tk);
+    tone(150 + beat * 12, 0.1, "square", 0.12, 70); noise(0.07, 0.2, 700, "lowpass");
+    tug(t, c.total * 0.5 / c.beats);
+  }});
+}
+function chantTick(c) {
+  if (c.t < c.next) return;
+  const tiles = $("chant").querySelectorAll(".tile");
+  while (c.i < c.chars.length && !/[A-Za-z]/.test(c.chars[c.i])) c.i++;
+  if (c.i < c.chars.length) {
+    tiles[c.i].classList.add("on");
+    tone(392 * Math.pow(2, Math.min(c.beat, 14) / 12), 0.13, "triangle", 0.17);
+    shoot(c);
+    c.i++; c.beat++; c.next = c.t + (c.beat >= c.beats ? 0.55 : c.step);
+  } else finishChant(c);
+}
+/* 字母扔完：整个单词从天上砸下来，然后大招的效果爆发 */
+function finishChant(c) {
+  const t = c.team, o = other(t);
+  for (const x of teams) MOVES.forEach(m => figClass(x, m, false));
+  c.stage = 2;
+  if (!c.beats) { c.end = c.t + 0.7; fire(t, c.total); return; }
+  $("chant").classList.add("done"); say(c.word[0]);
+  const d = document.createElement("div");
+  d.className = "slam"; d.textContent = c.word[0]; d.style.left = figPct(o, 1) + "%"; arena.appendChild(d);
+  try {
+    d.animate([{top: "-30%", transform: "translate(-50%,-50%) rotate(-8deg) scale(1.3)"}, {top: "48%", transform: "translate(-50%,-50%) rotate(3deg) scale(1)"}],
+      {duration: 300, easing: "cubic-bezier(.6,0,1,.6)", fill: "forwards"});
+  } catch (err) {}
+  c.q.push({at: c.t + 0.3, run() { o.figs.forEach(hitFig); [0, 1, 2].forEach(k => stars(o, k)); fire(t, c.total * 0.5); }});
+  c.q.push({at: c.t + 1.0, run() { d.remove(); }});
+  c.end = c.t + 1.3;
+}
+function fire(t, amt) {
+  const k = ANIMAL_SK[PICK[t.id]], o = other(t), now = performance.now();
+  sparks(); sfx.goldWin();
+  if (k === "shan") { const sec = SKUP.shan[skLv(t) - 1]; t.dodgeUntil = now + sec * 1000; pop(t, `闪身步！${sec} 秒拉不动我`, true); }
+  if (k === "duo") {
+    o.stun = true; o.stunUntil = now + SKUP.duo[skLv(t) - 1] * 1000; slip(o);
+    o.veil.textContent = "被抖倒了！"; o.veil.hidden = false;
+  }
+  pull(t, amt, true);
+}
+function status(now) {
+  for (const t of teams) {
+    figClass(t, "ghost", G.phase !== "over" && G.phase !== "idle" && now < t.dodgeUntil);
+    if (t.stun && now >= t.stunUntil) {
+      t.stun = false;
+      if (!t.pending && !t.out) { figClass(t, "slip", false); t.veil.hidden = true; moods(); }
+    }
+  }
+}
+function pull(t, amt, big) {
+  if (G.camp && G.camp.boss && t.id === "blue") amt *= 1.25;
+  if (G.camp && t.id === "red") amt *= 1 + lvBonus();
+  if (performance.now() < other(t).dodgeUntil) { pop(other(t), "闪开了！", true); cast(NAME[other(t).id] + "闪开了，" + NAME[t.id] + "拉了个空！"); return; }
+  G.pos = Math.max(-100, Math.min(100, G.pos + t.dir * amt));
+  const sign = Math.sign(G.pos), dz = Math.abs(G.pos) >= 60 && Math.abs(G.pos) < 100;
+  if (sign && G.lead && sign !== G.lead) { cast(NAME[t.id] + "反超了！"); hype(t.id, 1200); }
+  if (sign) G.lead = sign;
+  if (dz && !G.dz) cast(NAME[other(t).id] + "离泥坑只有一步了！");
+  G.dz = dz;
+  rig.style.transform = `translateX(${G.pos * SHIFT}%)`;
+  t.figs.forEach(f => { f.classList.remove("yank"); void f.offsetWidth; f.classList.add("yank"); });
+  t.el.classList.remove("hit"); void t.el.offsetWidth; t.el.classList.add("hit");
+  dust(t); pop(t, "+" + Math.round(amt));
+  if (big || t.streak >= 5) shake();
+  moods();
+  if (Math.abs(G.pos) >= 100) end();
+}
+function slip(t) { bubble(t, "哎哟！"); bubble(other(t), "哈哈！"); figClass(t, "slip", true); figClass(t, "fire", false); figClass(t, "big", false); setMood(t, "dizzy"); sfx.wrong(); }
+
+function answer(t, i, now) {
+  const q = t.q;
+  if (t.stun || G.paused || (t.btns[i] && t.btns[i].classList.contains("gone"))) return;
+  if (G.phase === "play") {
+    if (!q || t.pending) return;
+    t.total++; t.pending = true;
+    if (i === q.answer) {
+      t.right++; t.streak++; t.best = Math.max(t.best, t.streak); stat(t, q.word, true);
+      t.btns[i].classList.add("ok"); t.lock = now + 350;
+      t.lastWord = q.word;
+      const rt = (performance.now() - t.qAt) / 1000, quick = rt < 1.6, o = other(t);
+      t.fast = Math.min(t.fast, rt);
+      if (now - o.lastOk < 500) {
+        o.lastOk = 0; gain(t, 1); gain(o, 1); paint(o); sparks(); sfx.gold();
+        pop(t, "针锋相对！", true); cast("针锋相对！两边同时发力，各得 1 格能量");
+      } else t.lastOk = now;
+      gain(t, q.lucky ? 2 : 1);
+      if (q.lucky) { t.el.classList.remove("lucky"); pop(t, "幸运！", true); cast(NAME[t.id] + "拿下幸运题，拉力翻倍！"); sfx.gold(); }
+      if (q.revenge) { t.el.classList.remove("revenge"); pop(t, "复仇成功！", true); cast(NAME[t.id] + "把刚才答错的 " + q.word[0] + " 拿下了！"); sfx.gold(); hype(t.id, 1200); }
+      if (G.cpu && t.id === "red") say(q.word[0]);
+      paint(t); sfx.pull(t.streak);
+      if (t.streak === 3 || t.streak === 5 || t.streak === 8) {
+        pop(t, (t.streak >= 5 ? "夯爆了！" : "") + "连对 ×" + t.streak, true); sfx.cheer(); hype(t.id, 1400);
+        cast(NAME[t.id] + (t.streak === 3 ? "三连对，手感来了！" : t.streak === 5 ? "五连对，夯爆了！" : "八连对，根本停不下来！"));
+      } else if (quick) bubble(t, "闪电！");
+      else if (Math.random() < 0.35) bubble(t, YELL[Math.floor(Math.random() * YELL.length)]);
+      pull(t, (5 + Math.min(t.streak - 1, 4) + (quick ? 3 : 0)) * (G.frenzy ? 2 : 1) * (q.lucky || q.revenge ? 2 : 1));
+    } else {
+      t.streak = 0; miss(t, q.word);
+      t.btns[i].classList.add("no"); t.btns[q.answer].classList.add("ok");
+      say(q.word[0]);
+      if (G.camp && t.id === "red" && G.camp.shoes > 0) {
+        G.camp.shoes--; t.veil.textContent = "防滑鞋生效，没有滑倒！"; t.veil.hidden = false; t.lock = now + 700; paint(t);
+      } else { t.veil.textContent = "滑倒了！1.5 秒后爬起来"; t.veil.hidden = false; t.lock = now + FREEZE; paint(t); slip(t); }
+    }
+  } else if (G.phase === "gold") {
+    if (!q || t.out) return;
+    t.total++;
+    if (i === q.answer) {
+      t.right++; t.streak++; t.best = Math.max(t.best, t.streak); stat(t, q.word, true);
+      t.btns[i].classList.add("ok"); gain(t, 2); paint(t);
+      sfx.goldWin(); sparks();
+      if (q.sudden) {
+        G.gold = null; G.pos = t.dir * 100; rig.style.transform = `translateX(${G.pos * SHIFT}%)`;
+        say(q.word[0]); cast(NAME[t.id] + "抢到决胜题，一锤定音！"); end(); return;
+      }
+      pull(t, GOLD_PULL, true);
+      if (G.phase === "gold") endGold(t);
+    } else {
+      t.streak = 0; t.out = true; miss(t, q.word);
+      t.btns[i].classList.add("no"); t.el.classList.add("dim");
+      t.veil.textContent = "答错了，这题出局"; t.veil.hidden = false;
+      paint(t); slip(t);
+      if (T.red.out && T.blue.out) endGold(null);
+    }
+  }
+}
+
+/* ---------- 流程 ---------- */
+function countdown(n) {
+  if (n === 0) { banner("开始！", "gold"); sfx.whistle(); cast("今天的场地是" + G.theme[1] + "，比赛开始！"); hold(0.6, resume); return; }
+  banner(String(n), "num"); sfx.tick(); hold(0.85, () => countdown(n - 1));
+}
+function hold(sec, then) { G.phase = "hold"; G.hold = sec; G.then = then; }
+function freezePanels() { for (const t of teams) { t.q = null; t.pending = false; t.el.classList.remove("lucky", "revenge"); } }
+function resume() {
+  banner(""); $("clock").classList.remove("paused");
+  for (const t of teams) { t.el.classList.remove("gold"); nextQ(t); }
+  G.seg = SEG; G.phase = "play";
+}
+function startGold(sudden) {
+  G.phase = "gold"; G.goldT = GOLD_TIME;
+  const listen = canSpeak() && Math.random() < 0.5;
+  const missed = [...new Set([...T.red.misses.keys(), ...T.blue.misses.keys()])];
+  const w0 = missed.length && Math.random() < 0.75 ? missed[Math.floor(Math.random() * missed.length)] : null;
+  G.gold = makeQ(null, listen || Math.random() < 0.5 ? "toZh" : "toEn", w0);
+  if (sudden) { G.gold.sudden = true; G.sudden = true; }
+  if (listen) {
+    const q = G.gold, en = q.word[0], run = G.run;
+    q.listen = true; q.prompt = "听一听"; q.sub = "选出听到的单词";
+    say(en); setTimeout(() => { if (G.run === run && G.gold === q && !G.paused) say(en); }, 3500);
+  }
+  $("clock").classList.add("paused");
+  for (const t of teams) { showQ(t, G.gold); t.el.classList.add("gold"); }
+  T.blue.cpuAt = performance.now() + cpuDelay() * 0.8;
+  banner(sudden ? "决胜抢答！抢到就赢" : G.gold.listen ? "黄金听力题！仔细听" : "黄金抢答！先答对的大拉一把", "gold");
+  if (!G.gold.listen) sfx.gold();
+  cast(sudden ? "比分太接近了，一题定胜负！" : G.gold.listen ? "黄金听力题，竖起耳朵！" : w0 ? "黄金题来了，是刚才有人答错的词！" : "黄金抢答，看谁手快！");
+}
+function endGold(winner) {
+  const q = G.gold;
+  if (q) {
+    for (const t of teams) { t.btns[q.answer].classList.add("ok"); if (q.listen) t.prompt.textContent = q.word[0] + " " + q.word[1]; }
+    say(q.word[0]);
+  }
+  G.gold = null; freezePanels();
+  banner(winner ? NAME[winner.id] + "抢到了！" : "没人抢到，答案已标出", winner ? winner.id : "");
+  if (winner) { hype(winner.id, 1500); cast(NAME[winner.id] + "抢到了黄金题！"); }
+  hold(1.8, q && q.sudden ? end : resume);
+}
+function end() {
+  if (G.phase === "over") return;
+  G.phase = "over"; freezePanels();
+  $("cut").hidden = true;
+  if (!(G.cut && G.cut.stage === 2)) $("chant").hidden = true;
+  for (const t of teams) { t.stun = false; t.stunUntil = 0; t.dodgeUntil = 0; }
+  const run = G.run, later = (ms, f) => setTimeout(() => { if (G.run === run) f(); }, ms);
+  later(900, () => { $("chant").hidden = true; arena.querySelectorAll(".shot,.slam").forEach(e => e.remove()); });
+  $("clock").classList.remove("final", "paused");
+  arena.classList.remove("danger-red", "danger-blue");
+  const w = G.pos < 0 ? T.red : G.pos > 0 ? T.blue : null;
+  if (w && !G.camp) { SCORE[w.id]++; save(); showScore(); }
+  saveStats();
+  if (!w) {
+    banner("时间到，平局！"); sfx.whistle(); cast("势均力敌，握手言和！");
+    for (const t of teams) { figClass(t, "fire", false); figClass(t, "big", false); setMood(t, "dizzy"); }
+    later(1800, () => showResult(null));
+    return;
+  }
+  const l = other(w);
+  let wait = 420;
+  figClass(l, "slip", false); figClass(w, "slip", false); setMood(l, "scared"); setMood(w, "strain");
+  if (Math.abs(G.pos) < 100) {
+    banner("时间到！" + NAME[w.id] + "最后一拉！", w.id); sfx.whistle();
+    rig.classList.add("finale"); G.pos = w.dir * 100; rig.style.transform = `translateX(${G.pos * SHIFT}%)`;
+    wait = 950;
+  }
+  later(wait, () => {
+    figClass(l, "fire", false); figClass(l, "big", false); figClass(l, "muddy", true); setMood(l, "dizzy");
+    figClass(w, "cheer", true); setMood(w, "happy");
+    splash(); shake(); sfx.splash(); hype(w.id); cast(NAME[w.id] + "赢了！" + NAME[l.id] + "洗了个泥巴澡！");
+    later(450, () => { banner(NAME[w.id] + "获胜！", w.id); confetti(); sfx.win(); });
+    later(3000, () => showResult(w));
+  });
+}
+function showResult(w) {
+  $("over-title").textContent = w ? NAME[w.id] + "获胜" : "平局";
+  $("over-title").style.color = w ? `var(--${w.id})` : "";
+  if (w) {
+    const l = other(w);
+    $("podium").innerHTML = `<div class="pwin" data-mood="happy"><i class="crown"></i>${animal(PICK[w.id], w.id)}</div><div class="plose" data-mood="dizzy">${animal(PICK[l.id], l.id)}</div>`;
+  } else $("podium").innerHTML = teams.map(t => `<div class="plose tie" data-mood="happy">${animal(PICK[t.id], t.id)}</div>`).join("");
+  const aw = [], fastest = teams.filter(t => isFinite(t.fast)).sort((a, b) => a.fast - b.fast)[0];
+  if (fastest) aw.push(`最快反应：${NAME[fastest.id]} ${fastest.fast.toFixed(1)} 秒`);
+  const streaker = teams.slice().sort((a, b) => b.best - a.best)[0];
+  if (streaker.best >= 2) aw.push(`最长连对：${NAME[streaker.id]} ×${streaker.best}`);
+  $("awards").textContent = "";
+  for (const x of aw) { const li = document.createElement("li"); li.textContent = x; $("awards").appendChild(li); }
+  for (const t of teams) {
+    const rate = t.total ? Math.round(t.right / t.total * 100) : 0;
+    const s = $("stat-" + t.id); s.textContent = "";
+    const b = document.createElement("b"); b.textContent = NAME[t.id]; s.appendChild(b);
+    s.insertAdjacentHTML("beforeend", `<br>答对 <strong>${t.right}</strong> / ${t.total} 题（${rate}%）<br>最高连对 <strong>${t.best}</strong>` + (isFinite(t.fast) ? `<br>最快答对 <strong>${t.fast.toFixed(1)}</strong> 秒` : ""));
+  }
+  const all = new Map();
+  for (const t of teams) for (const [word, n] of t.misses) all.set(word, (all.get(word) || 0) + n);
+  const list = [...all].sort((a, b) => b[1] - a[1]).slice(0, 10);
+  $("miss").innerHTML = list.length
+    ? list.map(([word, n]) => `<li><button type="button" class="word" data-w="${esc(word[0])}"><b>${esc(word[0])}</b> ${esc(word[1])}${n > 1 ? " ×" + n : ""}</button></li>`).join("")
+    : "<li>这一局没有错词，真棒！</li>";
+  G.missList = list.map(x => x[0]); $("read-go").hidden = !list.length;
+  $("over-score").textContent = `${NAME.red} ${SCORE.red} : ${SCORE.blue} ${NAME.blue}`;
+  campResult(w);
+  $("over").hidden = false;
+}
+function begin() {
+  G.run++; calm();
+  G.theme = THEMES[(G.round || 0) % THEMES.length]; G.round = (G.round || 0) + 1; arena.dataset.theme = G.theme[0];
+  G.cpu = !!G.camp || CFG.mode !== "pvp"; G.cpuSkillAt = 0; G.paused = false;
+  G.dur = G.camp ? 60 : +CFG.dur;
+  G.time = G.dur; G.pos = 0; G.beat = 0; G.step = 0; G.sec = G.dur;
+  for (const id of ["red", "blue"]) {
+    NAME[id] = G.camp ? (id === "red" ? KIND[PICK.red].name + "队" : G.camp.lv.name) : $("name-" + id).value.trim() || KIND[PICK[id]].name + "队";
+    $("tn-" + id).textContent = NAME[id];
+  }
+  rig.classList.remove("finale"); rig.style.transform = "translateX(0%)";
+  buildFigs(); fit(); P.length = 0;
+  for (const t of teams) {
+    Object.assign(t, {streak:0, best:0, right:0, total:0, energy:0, lastOk:0, fast:Infinity, stun:false, stunUntil:0, dodgeUntil:0, q:null, pending:false, out:false, queue:[]});
+    t.misses = new Map(); t.revenge = new Set(); t.chanted = new Set(); t.lastWord = null; t.el.classList.remove("gold", "dim"); t.veil.hidden = true; paint(t);
+  }
+  $("start").hidden = true; $("over").hidden = true; $("cut").hidden = true;
+  $("clock").textContent = G.dur; $("clock").classList.remove("paused", "final");
+  moods(); countdown(3);
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(now - last, 100) / 1000; last = now;
+  if (G.paused) { requestAnimationFrame(loop); return; }
+  if (G.phase === "play") {
+    G.time -= dt; G.seg -= dt;
+    if (!G.frenzy && G.time <= 15) {
+      G.frenzy = true; arena.classList.add("frenzy");
+      banner("最后 15 秒！拉力翻倍", "gold"); G.bannerT = 1.8; cast("最后 15 秒，答对拉力翻倍！"); sfx.gold();
+    }
+    if (G.bannerT > 0) { G.bannerT -= dt; if (G.bannerT <= 0) banner(""); }
+    for (const t of teams) if (t.pending && now >= t.lock) nextQ(t);
+    cpuTurn(now); cpuSkill(now);
+    const s = Math.ceil(G.time);
+    if (s !== G.sec) { G.sec = s; if (s <= 10 && s > 0) { $("clock").classList.add("final"); sfx.tick(); } }
+    if (Math.abs(G.pos) >= 60) { G.heart -= dt; if (G.heart <= 0) { G.heart = 0.75; sfx.heart(); } }
+    if (G.phase !== "play") {}
+    else if (G.time <= 0) { G.time = 0; if (!G.sudden && Math.abs(G.pos) <= 20) startGold(true); else end(); }
+    else if (G.seg <= 0 && G.time > 6) startGold();
+  } else if (G.phase === "gold") {
+    G.goldT -= dt; cpuTurn(now); if (G.phase === "gold") cpuSkill(now);
+    if (G.phase === "gold" && G.goldT <= 0) endGold(null);
+  } else if (G.phase === "cut") {
+    const c = G.cut; c.t += dt;
+    if (c.q) for (let i = c.q.length - 1; i >= 0 && G.phase === "cut"; i--) if (c.t >= c.q[i].at) c.q.splice(i, 1)[0].run();
+    if (G.phase !== "cut") {}
+    else if (c.stage === 0) {
+      if (G.cpu && !c.clash && c.team === T.red && T.blue.energy >= MAX_E) {
+        if (c.cpuAt === undefined) c.cpuAt = Math.random() < 0.5 ? 0.5 + Math.random() * 0.6 : Infinity;
+        if (c.t >= c.cpuAt) useSkill(T.blue);
+      }
+      if (c.t >= c.show) {
+        $("cut").hidden = true;
+        if (c.clash) {
+          c.stage = 2; c.end = c.t + 0.7;
+          for (const t of teams) MOVES.forEach(m => figClass(t, m, false));
+          sparks(); shake(); sfx.splash(); pop(T.red, "抵消！", true); pop(T.blue, "抵消！", true); moods();
+        } else { c.stage = 1; startChant(c); }
+        for (const t of teams) paint(t);
+      }
+    } else if (c.stage === 1) chantTick(c);
+    else if (c.stage === 2 && c.t >= c.end) {
+      $("chant").hidden = true;
+      for (const t of teams) { t.lock += c.t * 1000; t.cpuAt += c.t * 1000; }
+      G.phase = c.back; moods();
+    }
+  } else if (G.phase === "hold") {
+    G.hold -= dt;
+    if (G.hold <= 0) { const f = G.then; G.then = null; f(); }
+  }
+  if (G.phase === "play" || G.phase === "gold" || G.phase === "hold" || G.phase === "cut") music(dt);
+  if (G.phase !== "idle") $("clock").textContent = Math.ceil(G.time);
+  status(now); drawFx(dt);
+  requestAnimationFrame(loop);
+}
+function cpuTurn(now) {
+  const t = T.blue;
+  if (!G.cpu || !t.q || t.pending || t.out || now < t.cpuAt) return;
+  const right = Math.random() < cpuLv().acc;
+  answer(t, right ? t.q.answer : (t.q.answer + 1 + Math.floor(Math.random() * 3)) % 4, now);
+}
+
+function cpuSkill(now) {
+  const t = T.blue;
+  if (!G.cpu || now < G.cpuSkillAt) return;
+  G.cpuSkillAt = now + 1200;
+  if (t.energy >= MAX_E && Math.random() < 0.5) useSkill(t);
+}
+
+/* ---------- 开始页 ---------- */
+const edited = {red:false, blue:false};
+for (const k of Object.keys(SK)) {
+  const kinds = Object.keys(KIND).filter(a => ANIMAL_SK[a] === k);
+  const d = document.createElement("div");
+  d.className = "skc " + k; d.dataset.mood = "happy";
+  d.innerHTML = `<div class="skdemo mv-${k}">${kinds.map(a => animal(a, "red", true)).join("")}</div>` +
+    `<div class="skt"><strong>${SK[k].name}</strong><span>${SK[k].desc}</span><small>${kinds.map(a => KIND[a].name).join("、")}</small></div>`;
+  $("sk3").appendChild(d);
+}
+function mine(id) {
+  const k = PICK[id], sk = SK[ANIMAL_SK[k]];
+  $("mine-" + id).textContent = `${KIND[k].name}的大招：${sk.name}。${sk.desc}。`;
+}
+for (const id of ["red", "blue"]) {
+  const box = $("pick-" + id);
+  for (const kind of Object.keys(KIND)) {
+    const b = document.createElement("button");
+    b.type = "button"; b.id = `pick-${id}-${kind}`; b.dataset.mood = "happy";
+    b.setAttribute("aria-label", KIND[kind].name); b.setAttribute("aria-pressed", PICK[id] === kind);
+    b.innerHTML = animal(kind, id, true) + `<span>${KIND[kind].name}</span><span class="chip ${ANIMAL_SK[kind]}">${SK[ANIMAL_SK[kind]].tag}</span>`;
+    b.addEventListener("click", () => {
+      PICK[id] = kind;
+      for (const x of box.children) x.setAttribute("aria-pressed", x === b);
+      if (!edited[id]) $("name-" + id).value = KIND[kind].name + "队";
+      mine(id);
+      if (G.phase === "idle") { buildFigs(); moods(); paint(T[id]); }
+    });
+    box.appendChild(b);
+  }
+  $("name-" + id).addEventListener("input", () => { edited[id] = true; });
+  mine(id);
+}
+function showScore() {
+  $("wins-red").textContent = SCORE.red; $("wins-blue").textContent = SCORE.blue;
+  $("setup-score").textContent = `左边 ${SCORE.red} : ${SCORE.blue} 右边`;
+}
+function applyBank() {
+  let list, msg;
+  if (CFG.bank === "custom") {
+    list = parseCustom(CFG.custom);
+    msg = list.length >= 4 ? `已识别 ${list.length} 个单词。` : `至少需要 4 个单词，现在识别到 ${list.length} 个。每行写“英文 中文”。`;
+  } else {
+    list = BANKS[CFG.bank].words; msg = `${BANKS[CFG.bank].name}常用词，共 ${list.length} 个。答错的词会在同一局里再考一次。`;
+  }
+  $("custom-box").hidden = CFG.bank !== "custom";
+  $("bank-msg").textContent = msg;
+  const ok = list.length >= 4;
+  $("to-pick").disabled = !ok;
+  const hard = ok ? hardOf(list) : [], can = hard.length >= 4;
+  $("hard").innerHTML = hard.length
+    ? hard.slice(0, 10).map(w => `<li><span class="word"><b>${esc(w[0])}</b> ${esc(w[1])} · 错 ${+STATS[w[0].toLowerCase()].m || 0} 次</span></li>`).join("")
+    : "<li>还没有记录。学生答错的词会自动记到这里，以后的比赛里优先出现。</li>";
+  if (!can) CFG.hardOnly = "0";
+  $("hard-only").disabled = !can; $("hard-only").checked = CFG.hardOnly === "1";
+  $("hard-label").textContent = can ? `这一局只练难词（${hard.length} 个）` : "这一局只练难词（攒够 4 个才能用）";
+  if (ok) WORDS = CFG.hardOnly === "1" ? hard : list;
+  G.bankList = ok ? list : null;
+  return ok;
+}
+function seg(id, key, after) {
+  const box = $(id);
+  const set = () => { for (const x of box.children) x.setAttribute("aria-pressed", x.dataset.v === CFG[key]); };
+  box.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    CFG[key] = b.dataset.v; set(); save(); if (after) after();
+  });
+  set();
+}
+seg("bank", "bank", applyBank); seg("dur", "dur"); seg("mode", "mode", modeClass);
+modeClass();
+$("custom").value = CFG.custom;
+$("custom").addEventListener("input", () => { CFG.custom = $("custom").value.slice(0, 6000); save(); applyBank(); });
+$("hard-only").addEventListener("change", () => { CFG.hardOnly = $("hard-only").checked ? "1" : "0"; save(); applyBank(); });
+$("hard-clear").addEventListener("click", () => { STATS = {}; saveStats(); applyBank(); });
+let readTok = 0;
+function readAloud(i) {
+  const list = G.missList || [], tok = ++readTok;
+  if (i >= list.length) { $("read").hidden = true; return; }
+  const w = list[i];
+  $("read").hidden = false;
+  $("read-n").textContent = `全班跟读 ${i + 1} / ${list.length}，每个词读两遍`;
+  $("read-w").textContent = w[0]; $("read-z").textContent = w[1];
+  say(w[0]);
+  setTimeout(() => { if (tok === readTok) say(w[0]); }, 1900);
+  setTimeout(() => { if (tok === readTok) readAloud(i + 1); }, 4300);
+}
+$("read-go").addEventListener("click", () => readAloud(0));
+$("read-x").addEventListener("click", () => { readTok++; $("read").hidden = true; });
+$("reset-score").addEventListener("click", () => { SCORE.red = 0; SCORE.blue = 0; save(); showScore(); });
+$("to-pick").addEventListener("click", () => {
+  if (!applyBank()) return;
+  G.cpu = CFG.mode !== "pvp";
+  $("lg-blue").textContent = G.cpu ? "右边 · 电脑来玩" : "右边 · 答题 U I O P · 大招 0";
+  for (const t of teams) { t.queue = []; showQ(t, makeQ(t)); t.q = null; }
+  modeClass(); fit();
+  $("setup").hidden = true; $("start").hidden = false;
+});
+$("to-setup").addEventListener("click", () => { $("start").hidden = true; $("setup").hidden = false; showScore(); applyBank(); });
+$("go").addEventListener("click", () => { audioInit(); if (ac && ac.state === "suspended") ac.resume(); begin(); });
+$("again").addEventListener("click", () => { $("over").hidden = true; if (G.camp) openCamp(); else $("start").hidden = false; });
+$("miss").addEventListener("click", e => { const b = e.target.closest(".word"); if (b) say(b.dataset.w); });
+function setPause(on) {
+  if (on === G.paused) return;
+  if (on && !["play", "gold", "hold", "cut"].includes(G.phase)) return;
+  G.paused = on; $("paused").hidden = !on;
+  try {
+    if (on) { G.pauseAt = performance.now(); if (ac) ac.suspend(); }
+    else {
+      const d = performance.now() - G.pauseAt;
+      for (const t of teams) { t.lock += d; t.cpuAt += d; t.stunUntil += d; t.dodgeUntil += d; }
+      G.cpuSkillAt += d; if (ac) ac.resume();
+    }
+  } catch (err) {}
+}
+function quit() {
+  G.run++; calm(); saveStats(); G.paused = false; G.phase = "idle"; G.pos = 0; freezePanels();
+  $("paused").hidden = true; $("cut").hidden = true; banner("");
+  $("clock").classList.remove("final", "paused"); $("clock").textContent = CFG.dur;
+  rig.classList.remove("finale"); rig.style.transform = "translateX(0%)";
+  for (const t of teams) { t.stun = false; t.stunUntil = 0; t.dodgeUntil = 0; t.streak = 0; t.energy = 0; t.el.classList.remove("gold", "dim"); t.veil.hidden = true; paint(t); }
+  buildFigs(); moods(); P.length = 0;
+  try { if (ac) ac.resume(); } catch (err) {}
+  if (G.camp) openCamp(); else $("start").hidden = false;
+}
+$("pause").addEventListener("click", () => setPause(true));
+$("resume").addEventListener("click", () => setPause(false));
+$("quit").addEventListener("click", quit);
+addEventListener("keydown", e => { if (e.key === "Escape") setPause(!G.paused); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) setPause(true); });
+/* ---------- 单人闯关 ---------- */
+const CSTORE = "wordtug.camp.v2";
+const ITEMS = {
+  drink: {name: "能量饮料", desc: "开局自带 2 格能量", cost: 8},
+  shoes: {name: "防滑鞋", desc: "本关前 2 次答错不会滑倒", cost: 8},
+  lens: {name: "放大镜", desc: "本关前 4 道题去掉两个错误选项", cost: 10}
+};
+const SKUP = {shan: [6, 7.5, 9], duo: [3, 3.8, 4.5], ti: [18, 21, 24]}, SKCOST = [20, 40];
+const skDesc = (k, L) => k === "shan" ? `闪开 ${SKUP.shan[L - 1]} 秒` : k === "duo" ? `对手摔倒 ${SKUP.duo[L - 1]} 秒` : `猛拉 ${SKUP.ti[L - 1]}`;
+function skLv(t) { return G.camp && t.id === "red" ? Math.min(3, Math.max(1, +CAMP.sk[ANIMAL_SK[PICK.red]] || 1)) : 1; }
+const newPlayer = name => ({id: "p" + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36), name, animal: "tiger", prog: {}, xp: 0, day: null, streak: null, coins: 0, items: {}, sk: {}, equip: ""});
+function cleanPlayer(v) {
+  const o = v && typeof v === "object" ? v : {}, pl = newPlayer(String(o.name || "玩家").slice(0, 8));
+  if (typeof o.id === "string" && o.id) pl.id = o.id.slice(0, 24);
+  if (KIND[o.animal]) pl.animal = o.animal;
+  if (o.prog && typeof o.prog === "object") for (const k in o.prog) if (Array.isArray(o.prog[k])) pl.prog[k] = o.prog[k].slice(0, 60).map(x => Math.max(0, Math.min(3, Math.floor(+x || 0))));
+  pl.xp = Math.max(0, Math.floor(+o.xp || 0)); pl.coins = Math.max(0, Math.floor(+o.coins || 0));
+  if (o.day && typeof o.day.d === "string") pl.day = {d: o.day.d, wins: +o.day.wins || 0, bonus: !!o.day.bonus};
+  if (o.streak && typeof o.streak.d === "string") pl.streak = {d: o.streak.d, n: +o.streak.n || 0};
+  for (const k in ITEMS) pl.items[k] = Math.max(0, Math.floor(+((o.items || {})[k]) || 0));
+  for (const k in SKUP) pl.sk[k] = Math.max(1, Math.min(3, Math.floor(+((o.sk || {})[k]) || 1)));
+  pl.equip = ITEMS[o.equip] ? o.equip : "";
+  return pl;
+}
+let SAVE = {t: 0, cur: 0, players: []}, CAMP = null;
+function loadSave(v) {
+  if (!v || !Array.isArray(v.players) || !v.players.length) return false;
+  SAVE = {t: +v.t || 0, cur: 0, players: v.players.slice(0, 40).map(cleanPlayer)};
+  SAVE.cur = Math.min(SAVE.players.length - 1, Math.max(0, Math.floor(+v.cur || 0)));
+  CAMP = SAVE.players[SAVE.cur];
+  return true;
+}
+try {
+  if (!loadSave(JSON.parse(localStorage.getItem(CSTORE) || "null"))) {
+    const old = JSON.parse(localStorage.getItem("wordtug.camp.v1") || "null");
+    loadSave({players: [Object.assign({name: "我"}, old && typeof old === "object" ? old : {})]});
+  }
+} catch (err) {}
+if (!CAMP) loadSave({players: [{name: "我"}]});
+const LOAD_T = SAVE.t;
+/* 成长：经验和等级、解锁动物、每日任务、连续天数 */
+const dayKey = d => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+function lvOf(xp) { let L = 1, need = 50; while (xp >= need && L < 20) { xp -= need; L++; need = 50 + 20 * (L - 1); } return {L, cur: xp, need}; }
+const TITLES = ["新手", "小选手", "大力士", "拔河健将", "单词高手", "单词大师", "传奇选手"];
+const titleOf = L => TITLES[Math.min(TITLES.length - 1, Math.floor((L - 1) / 3))];
+const UNLOCK = {tiger: 1, panda: 1, rabbit: 1, fox: 3, bear: 5, pig: 7};
+const DAILY = 3;
+const lvBonus = () => Math.min(0.3, 0.02 * (lvOf(CAMP.xp).L - 1));
+function dayState() { const d = dayKey(new Date()); if (!CAMP.day || CAMP.day.d !== d) CAMP.day = {d, wins: 0, bonus: false}; return CAMP.day; }
+function touchStreak() {
+  const now = new Date(), d = dayKey(now), st = CAMP.streak || (CAMP.streak = {d: "", n: 0});
+  if (st.d === d) return;
+  const y = new Date(now); y.setDate(y.getDate() - 1);
+  st.n = st.d === dayKey(y) ? st.n + 1 : 1; st.d = d;
+}
+const mastered = list => list.filter(w => { const e = STATS[w[0].toLowerCase()]; return e && (+e.k || 0) >= 3 && hardScore(w) <= 0; }).length;
+function nextUnlock(L) { const k = Object.keys(UNLOCK).filter(a => UNLOCK[a] > L).sort((a, b) => UNLOCK[a] - UNLOCK[b])[0]; return k ? `再升 ${UNLOCK[k] - L} 级解锁${KIND[k].name}。` : ""; }
+function saveCamp() { touch(); }
+const FOES = [["pig", "小猪阿福"], ["rabbit", "兔子跳跳"], ["bear", "小熊墩墩"], ["fox", "狐狸闪闪"], ["panda", "熊猫滚滚"], ["tiger", "老虎威威"]];
+/* 每 6 个词一关；每 3 关后一个大王关复习学过的词；最后是考全部词的终极大王 */
+function campLevels(list) {
+  const chunks = [];
+  for (let i = 0; i < list.length; i += 6) chunks.push(list.slice(i, i + 6));
+  if (chunks.length > 1 && chunks[chunks.length - 1].length < 4) chunks[chunks.length - 2] = chunks[chunks.length - 2].concat(chunks.pop());
+  const lv = []; let seen = [];
+  chunks.forEach((c, i) => {
+    seen = seen.concat(c); lv.push({type: "new", words: c, pool: seen.slice()});
+    if ((i + 1) % 3 === 0 && i < chunks.length - 1) lv.push({type: "boss", words: [], pool: seen.slice()});
+  });
+  lv.push({type: "final", words: [], pool: list.slice()});
+  let f = 0, b = 0;
+  lv.forEach((l, i) => {
+    const d = lv.length > 1 ? i / (lv.length - 1) : 1, boss = l.type !== "new";
+    l.n = i + 1; l.boss = boss;
+    l.cpu = {acc: Math.min(0.93, 0.5 + 0.36 * d + (boss ? 0.05 : 0)), min: 3400 - 1700 * d, range: 2400 - 1200 * d};
+    if (boss) { const k = FOES[(b++ * 2 + 4) % FOES.length][0]; l.foe = k; l.name = l.type === "final" ? KIND[k].name + "大魔王" : KIND[k].name + "大王"; }
+    else { const x = FOES[f++ % FOES.length]; l.foe = x[0]; l.name = x[1]; }
+  });
+  return lv;
+}
+function campStars() {
+  const key = CFG.bank, a = Array.isArray(CAMP.prog[key]) ? CAMP.prog[key] : (CAMP.prog[key] = []);
+  return a;
+}
+const starText = n => "★".repeat(n) + "☆".repeat(3 - n);
+let LEVELS = [];
+function openCamp() {
+  if (!G.bankList) return;
+  LEVELS = campLevels(G.bankList);
+  const st = campStars();
+  for (const id of ["setup", "start", "over", "brief", "paused"]) $(id).hidden = true;
+  document.body.classList.add("camp", "solo"); document.body.classList.remove("pvp");
+  const done = LEVELS.filter((l, i) => st[i] > 0).length, total = LEVELS.reduce((n, l, i) => n + (+st[i] || 0), 0);
+  $("camp-info").textContent = `词库：${CFG.bank === "custom" ? "自己的单词" : BANKS[CFG.bank].name}，共 ${LEVELS.length} 关。已通过 ${done} 关，拿到 ${total} / ${LEVELS.length * 3} 颗星。`;
+  const map = $("lvmap"); map.textContent = "";
+  LEVELS.forEach((l, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.id = "lv-" + i; b.className = "lv" + (l.boss ? " boss" : ""); b.dataset.mood = st[i] > 0 ? "dizzy" : "normal";
+    b.disabled = !(i === 0 || st[i - 1] > 0);
+    b.innerHTML = `<span>第 ${l.n} 关</span>${animal(l.foe, "blue", true)}<span>${l.name}</span><span class="st">${b.disabled ? "未解锁" : starText(+st[i] || 0)}</span>`;
+    b.addEventListener("click", () => brief(i));
+    map.appendChild(b);
+  });
+  const lv = lvOf(CAMP.xp), day = dayState(), got = mastered(G.bankList);
+  if (lv.L < UNLOCK[CAMP.animal]) CAMP.animal = "tiger";
+  for (const x of $("camp-pick").children) {
+    const k = x.dataset.k, locked = lv.L < UNLOCK[k];
+    x.disabled = locked; x.querySelector(".chip").textContent = locked ? UNLOCK[k] + " 级解锁" : SK[ANIMAL_SK[k]].tag;
+    x.setAttribute("aria-pressed", k === CAMP.animal);
+  }
+  const strk = CAMP.streak && (CAMP.streak.d === day.d || CAMP.streak.d === dayKey(new Date(Date.now() - 864e5))) ? CAMP.streak.n : 0;
+  $("camp-me").dataset.mood = "happy";
+  $("camp-me").innerHTML = animal(CAMP.animal, "red", true) +
+    `<div class="col"><span class="big">${lv.L} 级 · ${titleOf(lv.L)}</span><div class="xpbar"><i style="width:${Math.round(lv.cur / lv.need * 100)}%"></i></div>` +
+    `<span>经验 ${lv.cur} / ${lv.need}，拉力 +${Math.round(lvBonus() * 100)}%。${nextUnlock(lv.L)}</span></div>` +
+    `<div class="col"><span>已掌握 ${got} / ${G.bankList.length} 个单词</span><div class="xpbar green"><i style="width:${Math.round(got / G.bankList.length * 100)}%"></i></div>` +
+    `<span>${day.bonus ? "今天的任务完成了，休息一下，明天再来。" : `今日任务：赢 ${DAILY} 关（${Math.min(day.wins, DAILY)} / ${DAILY}）`}${strk > 1 ? ` 已连续 ${strk} 天。` : ""}</span></div>`;
+  renderWho(); renderShop(); renderRank();
+  $("camp").hidden = false;
+}
+let briefIdx = 0;
+function brief(i) {
+  const l = LEVELS[i]; if (!l) return;
+  briefIdx = i;
+  $("brief-title").textContent = `第 ${l.n} 关`;
+  $("brief-foe").textContent = `对手：${l.name}。` + (l.boss ? "大王个头大、力气大，拉力比普通对手强。" : "") + "比赛时间 60 秒。";
+  $("brief-h").textContent = l.type === "new" ? "本关新词（点一下听发音）" : `这一关复习学过的 ${l.pool.length} 个词，先看看最容易错的`;
+  const show = l.type === "new" ? l.words : (hardOf(l.pool).concat(l.pool)).filter((w, k, a) => a.indexOf(w) === k).slice(0, 8);
+  $("brief-words").innerHTML = show.map(w => `<li><button type="button" class="word" data-w="${esc(w[0])}"><b>${esc(w[0])}</b> ${esc(w[1])}</button></li>`).join("");
+  renderEquip();
+  $("camp").hidden = true; $("over").hidden = true; $("brief").hidden = false;
+}
+function startLevel(i) {
+  const l = LEVELS[i]; if (!l) return;
+  G.camp = {idx: i, lv: l, boss: l.boss}; G.campLv = l.cpu;
+  if (l.type === "new") {
+    const older = shuffle(l.pool.filter(w => !l.words.includes(w))).slice(0, 4);
+    WORDS = l.words.concat(older);
+    if (WORDS.length < 4) WORDS = l.pool.slice();
+  } else WORDS = l.pool.slice();
+  PICK.red = CAMP.animal; PICK.blue = l.foe;
+  for (const t of teams) t.queue = [];
+  $("brief").hidden = true; $("camp").hidden = true;
+  const it = CAMP.equip && (CAMP.items[CAMP.equip] || 0) > 0 ? CAMP.equip : "";
+  if (it) { CAMP.items[it]--; if (!CAMP.items[it]) CAMP.equip = ""; saveCamp(); }
+  G.camp.shoes = it === "shoes" ? 2 : 0; G.camp.lens = it === "lens" ? 4 : 0;
+  audioInit(); try { if (ac && ac.state === "suspended") ac.resume(); } catch (err) {}
+  begin();
+  if (it === "drink") { T.red.energy = 2; paint(T.red); }
+}
+function campResult(w) {
+  const on = !!G.camp;
+  $("camp-stars").hidden = !on; $("camp-msg").hidden = !on; $("camp-xp").hidden = !on; $("camp-next").hidden = true;
+  $("over-score").parentElement.hidden = on;
+  $("again").textContent = on ? "回到地图" : "换人，再来一局";
+  if (!on) return;
+  const t = T.red, won = w === t, acc = t.total ? t.right / t.total : 0, i = G.camp.idx;
+  const n = !won ? 0 : acc >= 0.9 && t.best >= 5 ? 3 : acc >= 0.8 ? 2 : 1;
+  const st = campStars(), first = won && !(st[i] > 0);
+  if (n > (+st[i] || 0)) st[i] = n;
+  const day = dayState(), before = lvOf(CAMP.xp);
+  let gain = t.right * 2 + (won ? 10 + n * 10 : 3), daily = "", bonusCoin = 0;
+  if (won) {
+    day.wins++; touchStreak();
+    if (day.wins >= DAILY && !day.bonus) { day.bonus = true; gain += 30; bonusCoin = 10; daily = "今日任务完成，多得 30 经验和 10 金币！今天练够了，休息一下，明天再来。"; }
+    else if (!day.bonus) daily = `今日任务 ${day.wins} / ${DAILY}。`;
+  }
+  const coin = (won ? 4 + n * 4 : 1) + bonusCoin;
+  CAMP.xp += gain; CAMP.coins += coin; saveCamp();
+  const after = lvOf(CAMP.xp), up = after.L > before.L;
+  const newly = Object.keys(UNLOCK).filter(a => UNLOCK[a] > before.L && UNLOCK[a] <= after.L).map(a => KIND[a].name);
+  $("xp-lv").textContent = `${after.L} 级 · ${titleOf(after.L)}`;
+  $("xp-gain").textContent = `经验 +${gain} · 金币 +${coin}`;
+  const fill = $("xp-fill"); fill.style.transition = "none"; fill.style.width = (up ? 0 : Math.round(before.cur / before.need * 100)) + "%"; void fill.offsetWidth;
+  fill.style.transition = ""; fill.style.width = Math.round(after.cur / after.need * 100) + "%";
+  $("xp-note").textContent = (up ? `升到 ${after.L} 级！拉力 +${Math.round(lvBonus() * 100)}%。` + (newly.length ? `解锁了${newly.join("、")}！` : "") : "") + (up && newly.length ? "" : nextUnlock(after.L)) + " " + daily;
+  if (up) { sfx.win(); confetti(); }
+  $("over-title").textContent = won ? `第 ${G.camp.lv.n} 关 闯关成功！` : w ? "差一点，再试一次！" : "平局，再试一次！";
+  $("over-title").style.color = won ? "var(--red)" : "";
+  $("camp-stars").textContent = starText(n);
+  $("camp-msg").textContent = won
+    ? (n === 3 ? "三星通关，太厉害了！" : n === 2 ? "再细心一点：正确率到 90% 并且连对 5 题，就是三星。" : "正确率到 80% 就能拿两星。") + (first && LEVELS[i + 1] ? " 下一关解锁了。" : "")
+    : "先点下面的词听一听，再来挑战。";
+  const nx = $("camp-next");
+  if (won && LEVELS[i + 1]) { nx.textContent = "下一关"; nx.dataset.go = i + 1; nx.hidden = false; }
+  else if (!won) { nx.textContent = "再试一次"; nx.dataset.go = i; nx.hidden = false; }
+}
+function exitCamp() {
+  G.camp = null; G.campLv = null; document.body.classList.remove("camp");
+  for (const id of ["red", "blue"]) { const b = document.querySelector(`#pick-${id} [aria-pressed="true"]`); if (b) PICK[id] = b.id.split("-")[2]; }
+  modeClass(); applyBank(); buildFigs(); moods(); for (const t of teams) paint(t);
+  $("camp").hidden = true; $("setup").hidden = false;
+}
+for (const kind of Object.keys(KIND)) {
+  const b = document.createElement("button");
+  b.type = "button"; b.id = "camp-pick-" + kind; b.dataset.k = kind; b.dataset.mood = "happy";
+  b.setAttribute("aria-label", KIND[kind].name);
+  b.innerHTML = animal(kind, "red", true) + `<span>${KIND[kind].name}</span><span class="chip ${ANIMAL_SK[kind]}">${SK[ANIMAL_SK[kind]].tag}</span>`;
+  b.addEventListener("click", () => { CAMP.animal = kind; saveCamp(); for (const x of $("camp-pick").children) x.setAttribute("aria-pressed", x === b); });
+  $("camp-pick").appendChild(b);
+}
+$("to-camp").addEventListener("click", () => { if (applyBank() && G.bankList) { if (CFG.hardOnly === "1") { CFG.hardOnly = "0"; applyBank(); } openCamp(); } });
+$("camp-back").addEventListener("click", exitCamp);
+$("brief-back").addEventListener("click", openCamp);
+$("brief-go").addEventListener("click", () => startLevel(briefIdx));
+$("brief-words").addEventListener("click", e => { const b = e.target.closest(".word"); if (b) say(b.dataset.w); });
+$("camp-next").addEventListener("click", () => {
+  const i = +$("camp-next").dataset.go; $("over").hidden = true;
+  if (G.camp && i === G.camp.idx) startLevel(i); else { openCamp(); brief(i); }
+});
+function renderEquip() {
+  const box = $("equip"); box.textContent = "";
+  const own = Object.keys(ITEMS).filter(k => (CAMP.items[k] || 0) > 0);
+  if (!own.includes(CAMP.equip)) CAMP.equip = "";
+  if (!own.length) { box.textContent = "还没有道具，可以在地图页的商店里用金币买。"; return; }
+  for (const k of own) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "tool"; b.id = "equip-" + k;
+    b.textContent = `${ITEMS[k].name} ×${CAMP.items[k]}：${ITEMS[k].desc}`;
+    b.setAttribute("aria-pressed", CAMP.equip === k);
+    b.addEventListener("click", () => { CAMP.equip = CAMP.equip === k ? "" : k; saveCamp(); renderEquip(); });
+    box.appendChild(b);
+  }
+}
+function renderShop() {
+  $("coins").textContent = CAMP.coins;
+  const box = $("shop-body"); box.textContent = "";
+  const row = (title, desc, btn, key, can) => {
+    const d = document.createElement("div"), a = document.createElement("div"), h = document.createElement("b"), sp = document.createElement("span");
+    d.className = "srow"; h.textContent = title; sp.textContent = desc; a.append(h, sp); d.appendChild(a);
+    if (btn) { const b = document.createElement("button"); b.type = "button"; b.className = "tool"; b.id = "buy-" + key.replace(":", "-"); b.textContent = btn; b.dataset.buy = key; b.disabled = !can; d.appendChild(b); }
+    box.appendChild(d);
+  };
+  for (const k in ITEMS) row(`${ITEMS[k].name}（有 ${CAMP.items[k] || 0} 个）`, ITEMS[k].desc, `买 · ${ITEMS[k].cost} 金币`, "item:" + k, CAMP.coins >= ITEMS[k].cost);
+  for (const k in SKUP) {
+    const L = CAMP.sk[k] || 1;
+    if (L >= 3) row(`${SK[k].name} ${L} 级（满级）`, skDesc(k, L), "", "", false);
+    else row(`${SK[k].name} ${L} 级`, skDesc(k, L) + " → " + skDesc(k, L + 1), `升级 · ${SKCOST[L - 1]} 金币`, "sk:" + k, CAMP.coins >= SKCOST[L - 1]);
+  }
+}
+$("shop-body").addEventListener("click", e => {
+  const b = e.target.closest("[data-buy]"); if (!b || b.disabled) return;
+  const [kind, k] = b.dataset.buy.split(":");
+  if (kind === "item" && ITEMS[k] && CAMP.coins >= ITEMS[k].cost) { CAMP.coins -= ITEMS[k].cost; CAMP.items[k] = (CAMP.items[k] || 0) + 1; }
+  else if (kind === "sk" && SKUP[k]) { const L = CAMP.sk[k] || 1; if (L >= 3 || CAMP.coins < SKCOST[L - 1]) return; CAMP.coins -= SKCOST[L - 1]; CAMP.sk[k] = L + 1; }
+  else return;
+  saveCamp(); renderShop();
+});
+function totalStars(pl) { let n = 0; for (const k in pl.prog) pl.prog[k].forEach(x => { n += +x || 0; }); return n; }
+function renderRank() {
+  const ol = $("rank"); ol.textContent = "";
+  SAVE.players.map(pl => ({pl, st: totalStars(pl)})).sort((a, b) => b.st - a.st || b.pl.xp - a.pl.xp).slice(0, 20).forEach((e, i) => {
+    const li = document.createElement("li"), n = document.createElement("b"), sp = document.createElement("span"), L = lvOf(e.pl.xp).L;
+    if (e.pl === CAMP) li.className = "me-row";
+    n.textContent = `${i + 1}. ${e.pl.name}`; sp.textContent = `${e.st} 星 · ${L} 级 ${titleOf(L)}`;
+    li.append(n, sp); ol.appendChild(li);
+  });
+}
+function renderWho() {
+  const sel = $("who"); sel.textContent = "";
+  SAVE.players.forEach((pl, i) => { const o = document.createElement("option"); o.value = i; o.textContent = pl.name; sel.appendChild(o); });
+  sel.value = SAVE.cur;
+}
+$("who").addEventListener("change", () => { SAVE.cur = Math.max(0, Math.min(SAVE.players.length - 1, +$("who").value || 0)); CAMP = SAVE.players[SAVE.cur]; saveCamp(); openCamp(); });
+$("who-add").addEventListener("click", () => {
+  const name = $("who-new").value.trim().slice(0, 8);
+  if (!name || SAVE.players.length >= 40) return;
+  SAVE.players.push(newPlayer(name)); SAVE.cur = SAVE.players.length - 1; CAMP = SAVE.players[SAVE.cur];
+  $("who-new").value = ""; saveCamp(); openCamp();
+});
+
+/* ---------- 数据跟随账户：登录了 Claude 账户并且有写入权限时，把全部进度存到账户里 ---------- */
+var cloud = null, cloudTimer = null, cloudBusy = false, cloudDirty = false;
+function syncNote(text) { $("sync").textContent = text; }
+function touch() {
+  SAVE.t = Date.now();
+  try { localStorage.setItem(CSTORE, JSON.stringify(SAVE)); } catch (err) {}
+  cloudPush();
+}
+function cloudPush() {
+  if (!cloud) return;
+  cloudDirty = true; clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(async () => {
+    if (cloudBusy) return;
+    cloudBusy = true; cloudDirty = false;
+    try {
+      await cloud.set({t: SAVE.t, save: JSON.stringify(SAVE), stats: JSON.stringify(STATS), cfg: JSON.stringify(CFG), score: JSON.stringify(SCORE)});
+      syncNote("进度已同步到你的账户，换设备打开也在。");
+    } catch (err) { syncNote("同步到账户失败，进度先保存在这台设备上。"); }
+    cloudBusy = false;
+    if (cloudDirty) cloudPush();
+  }, 2500);
+}
+function refreshSetup() {
+  for (const [id, key] of [["bank", "bank"], ["dur", "dur"], ["mode", "mode"]]) for (const x of $(id).children) x.setAttribute("aria-pressed", x.dataset.v === CFG[key]);
+  $("custom").value = CFG.custom; modeClass(); applyBank(); showScore();
+}
+function applyCloud(d) {
+  const parse = x => { try { return JSON.parse(x); } catch (err) { return null; } };
+  if (!loadSave(parse(d.save))) return false;
+  const st = parse(d.stats), cf = parse(d.cfg), sc = parse(d.score);
+  if (st && typeof st === "object") STATS = st;
+  if (cf && typeof cf === "object") for (const k in CFG) if (typeof cf[k] === "string") CFG[k] = cf[k];
+  if (!BANKS[CFG.bank] && CFG.bank !== "custom") CFG.bank = "g3";
+  if (!["60", "90", "120"].includes(CFG.dur)) CFG.dur = "90";
+  if (CFG.mode !== "pvp" && !CPU_LV[CFG.mode]) CFG.mode = "pvp";
+  if (sc && typeof sc === "object") { SCORE.red = +sc.red || 0; SCORE.blue = +sc.blue || 0; }
+  try {
+    localStorage.setItem(CSTORE, JSON.stringify(SAVE)); localStorage.setItem(WSTORE, JSON.stringify(STATS));
+    localStorage.setItem(STORE, JSON.stringify({...CFG, score: SCORE}));
+  } catch (err) {}
+  refreshSetup();
+  if (!$("camp").hidden) openCamp();
+  return true;
+}
+async function cloudInit() {
+  try {
+    if (!window.claude || !window.claude.use) { syncNote("进度保存在这台设备的浏览器里。"); return; }
+    const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    const id = user ? await user.id() : null;
+    if (!db || !id) { syncNote("没有可用的账户，进度保存在这台设备的浏览器里。"); return; }
+    const ref = db.collection("data/users/" + id).doc("save");
+    const snap = await ref.get();
+    const d = snap.exists ? snap.data() : null;
+    cloud = ref;
+    if (d && +d.t > LOAD_T && G.phase === "idle" && !G.camp && applyCloud(d)) syncNote("已从你的账户读取进度。");
+    else { syncNote("已连接账户，进度会自动同步。"); if (SAVE.t > (d ? +d.t || 0 : 0)) cloudPush(); }
+  } catch (err) { cloud = null; syncNote("连接账户失败，进度保存在这台设备的浏览器里。"); }
+}
+applyBank(); showScore();
+cloudInit();
+$("snd").addEventListener("click", () => {
+  soundOn = !soundOn; $("snd").textContent = soundOn ? "声音 开" : "声音 关"; $("snd").setAttribute("aria-pressed", soundOn);
+  if (master) master.gain.value = soundOn ? 1 : 0;
+});
+$("fs").addEventListener("click", () => {
+  try {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else { const p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); }
+  } catch (err) {}
+});
+
+/* 首屏：摆好两队和示例题目 */
+buildFigs(); fit();
+for (const t of teams) { showQ(t, makeQ(t)); t.q = null; }
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
