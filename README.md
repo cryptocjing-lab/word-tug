@@ -7,6 +7,10 @@
 - **加深记忆**：答错的词会回来再考，大招会把单词字母一个个砸向对手，赛后全班跟读。
 - **手机可玩**：横屏竖屏都有适配。
 
+## 介绍视频
+
+[video/intro-draft.mp4](video/intro-draft.mp4)（草稿，72 秒；配音暂时是机器语音，待更换）。旁白稿见 [video/narration.txt](video/narration.txt)。
+
 ## 怎么运行
 
 整个游戏就是一个文件 `index.html`，没有依赖，不需要构建，也不需要联网。
