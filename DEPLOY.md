@@ -107,14 +107,14 @@ certbot 会自动改好 Nginx 配置并定期续期证书。
 
 ```bash
 # 第一次
-sudo git clone https://github.com/你的用户名/word-tug.git /var/www/word-tug
+sudo git clone https://github.com/cryptocjing-lab/word-tug.git /var/www/word-tug
 # 以后每次更新
 cd /var/www/word-tug && sudo git pull
 ```
 
 注意两点：
 
-- 仓库是私有的话，服务器需要配置 GitHub 的部署密钥（Deploy key）才能拉取。
+- 仓库是公开的，服务器不需要登录 GitHub 就能拉取。
 - 大陆服务器访问 GitHub 经常很慢或超时，这种情况下用上面的上传脚本更稳。
 
 ## 不用 Nginx 的替代办法
