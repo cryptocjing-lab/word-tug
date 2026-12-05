@@ -9,7 +9,7 @@
 
 ## 介绍视频
 
-[video/intro-draft.mp4](video/intro-draft.mp4)（草稿，72 秒；配音暂时是机器语音，待更换）。旁白稿见 [video/narration.txt](video/narration.txt)。
+[video/intro.mp4](video/intro.mp4)（60 秒，游戏真实录屏）。旁白稿见 [video/narration.txt](video/narration.txt)。
 
 ## 怎么运行
 
@@ -31,6 +31,14 @@
 
 进度、难词本和老师设置都存在玩家浏览器的 localStorage 里，服务器不保存任何数据。
 换浏览器、换设备或清除浏览器数据后，进度不会跟过去。
+
+## 单词发音
+
+内置的 172 个单词都带录音（美式发音，直接嵌在 `index.html` 里，离线可用），不依赖设备有没有英文语音。
+老师自己粘贴的单词没有录音，会改用设备自带的语音朗读。
+
+录音用微软 Edge 的在线语音合成生成（`en-US-JennyNeural`，语速 -10%），再压成 24kHz 单声道 32kbps 的 mp3。
+生成脚本在 `tools/voice/gen.py`。
 
 ## 改词库
 
