@@ -443,6 +443,7 @@ select,#who-new{font:inherit;border:2px solid var(--ink);border-radius:8px;paddi
 .equip{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
 .equip button[aria-pressed="true"]{background:var(--gold);border-color:var(--ink);color:var(--ink);font-weight:700}
 .opt.gone{opacity:.12;pointer-events:none}
+.panel.wait .opt{opacity:.45}
 </style>
 
 <div class="app">
@@ -534,6 +535,7 @@ select,#who-new{font:inherit;border:2px solid var(--ink);border-radius:8px;paddi
     <div class="row"><span>大比分</span><span class="big-score" id="setup-score">0 : 0</span>
       <button class="tool" id="reset-score" type="button">清零</button></div>
     <p class="note" id="sync"></p>
+    <p class="note" id="fb-line" hidden>只匿名统计开局次数，用来改进游戏；不收集姓名等个人信息。 <button class="tool" id="fb-open" type="button">给作者提意见</button></p>
     <div class="btns">
       <button class="go alt" id="to-camp" type="button">单人闯关</button>
       <button class="go" id="to-pick" type="button">课堂对战：选动物</button>
@@ -638,6 +640,19 @@ select,#who-new{font:inherit;border:2px solid var(--ink);border-radius:8px;paddi
     <div class="btns">
       <button class="tool big" id="quit" type="button">结束这一局</button>
       <button class="go" id="resume" type="button">继续比赛</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="fb" hidden>
+  <div class="card">
+    <h1>提意见</h1>
+    <p class="lead">哪里不好用、想要什么功能，都可以写。想要回复的话请留下联系方式。</p>
+    <textarea id="fb-text" rows="5" maxlength="300" aria-label="意见内容" placeholder="例如：希望能加上我们教材的第三单元单词"></textarea>
+    <p class="note" id="fb-msg"></p>
+    <div class="btns">
+      <button class="tool big" id="fb-x" type="button">返回</button>
+      <button class="go" id="fb-send" type="button">发送</button>
     </div>
   </div>
 </div>
@@ -1085,8 +1100,11 @@ function canSpeak() {
   try { return soundOn && "speechSynthesis" in window && speechSynthesis.getVoices().some(v => /^en/i.test(v.lang)); } catch (err) { return false; }
 }
 try { speechSynthesis.getVoices(); } catch (err) {}
-function showQ(t, q) {
+/* guard：题目不是因为自己答题而换掉时（黄金题出现、黄金题结束），先锁一小会儿，
+   免得本来点上一题的手指落在新题上 */
+function showQ(t, q, guard) {
   t.q = q; t.pending = false; t.out = false;
+  t.openAt = performance.now() + (guard || 0);
   t.prompt.textContent = q.prompt;
   if (q.sub) { const sm = document.createElement("small"); sm.textContent = q.sub; t.prompt.appendChild(sm); }
   t.qAt = performance.now();
@@ -1097,8 +1115,8 @@ function showQ(t, q) {
   if (t.stun) { figClass(t, "slip", true); setMood(t, "dizzy"); t.veil.textContent = "被抖倒了！"; t.veil.hidden = false; }
   paint(t); moods();
 }
-function nextQ(t) {
-  showQ(t, makeQ(t));
+function nextQ(t, guard) {
+  showQ(t, makeQ(t), guard === undefined ? 200 : guard);
   if (G.camp && t.id === "red" && G.camp.lens > 0) {
     G.camp.lens--;
     shuffle([0, 1, 2, 3].filter(i => i !== t.q.answer)).slice(0, 2).forEach(i => t.btns[i].classList.add("gone"));
@@ -1285,8 +1303,10 @@ function pull(t, amt, big) {
 }
 function slip(t) { bubble(t, "哎哟！"); bubble(other(t), "哈哈！"); figClass(t, "slip", true); figClass(t, "fire", false); figClass(t, "big", false); setMood(t, "dizzy"); sfx.wrong(); }
 
+const SWAP_GUARD = 700;
 function answer(t, i, now) {
   const q = t.q;
+  if (now < t.openAt) return;
   if (t.stun || G.paused || (t.btns[i] && t.btns[i].classList.contains("gone"))) return;
   if (G.phase === "play") {
     if (!q || t.pending) return;
@@ -1352,7 +1372,7 @@ function hold(sec, then) { G.phase = "hold"; G.hold = sec; G.then = then; }
 function freezePanels() { for (const t of teams) { t.q = null; t.pending = false; t.el.classList.remove("lucky", "revenge"); } }
 function resume() {
   banner(""); $("clock").classList.remove("paused");
-  for (const t of teams) { t.el.classList.remove("gold"); nextQ(t); }
+  for (const t of teams) { t.el.classList.remove("gold"); nextQ(t, SWAP_GUARD); }
   G.seg = SEG; G.phase = "play";
 }
 function startGold(sudden) {
@@ -1368,8 +1388,8 @@ function startGold(sudden) {
     say(en); setTimeout(() => { if (G.run === run && G.gold === q && !G.paused) say(en); }, 3500);
   }
   $("clock").classList.add("paused");
-  for (const t of teams) { showQ(t, G.gold); t.el.classList.add("gold"); }
-  T.blue.cpuAt = performance.now() + cpuDelay() * 0.8;
+  for (const t of teams) { showQ(t, G.gold, SWAP_GUARD); t.el.classList.add("gold"); }
+  T.blue.cpuAt = performance.now() + SWAP_GUARD + cpuDelay() * 0.8;
   banner(sudden ? "决胜抢答！抢到就赢" : G.gold.listen ? "黄金听力题！仔细听" : "黄金抢答！先答对的大拉一把", "gold");
   if (!G.gold.listen) sfx.gold();
   cast(sudden ? "比分太接近了，一题定胜负！" : G.gold.listen ? "黄金听力题，竖起耳朵！" : w0 ? "黄金题来了，是刚才有人答错的词！" : "黄金抢答，看谁手快！");
@@ -1396,6 +1416,7 @@ function end() {
   $("clock").classList.remove("final", "paused");
   arena.classList.remove("danger-red", "danger-blue");
   const w = G.pos < 0 ? T.red : G.pos > 0 ? T.blue : null;
+  track("end", {m: G.camp ? "camp" : CFG.mode, w: w ? w.id : "tie"});
   if (w && !G.camp) { SCORE[w.id]++; save(); showScore(); }
   saveStats();
   if (!w) {
@@ -1469,6 +1490,7 @@ function begin() {
   $("start").hidden = true; $("over").hidden = true; $("cut").hidden = true;
   $("clock").textContent = G.dur; $("clock").classList.remove("paused", "final");
   moods(); countdown(3);
+  track("start", {m: G.camp ? "camp" : CFG.mode, b: G.camp ? "" : CFG.bank, d: G.dur});
 }
 
 let last = performance.now();
@@ -1514,7 +1536,7 @@ function loop(now) {
     } else if (c.stage === 1) chantTick(c);
     else if (c.stage === 2 && c.t >= c.end) {
       $("chant").hidden = true;
-      for (const t of teams) { t.lock += c.t * 1000; t.cpuAt += c.t * 1000; }
+      for (const t of teams) { t.lock += c.t * 1000; t.cpuAt += c.t * 1000; t.openAt += c.t * 1000; }
       G.phase = c.back; moods();
     }
   } else if (G.phase === "hold") {
@@ -1523,6 +1545,7 @@ function loop(now) {
   }
   if (G.phase === "play" || G.phase === "gold" || G.phase === "hold" || G.phase === "cut") music(dt);
   if (G.phase !== "idle") $("clock").textContent = Math.ceil(G.time);
+  for (const t of teams) t.el.classList.toggle("wait", now < t.openAt);
   status(now); drawFx(dt);
   requestAnimationFrame(loop);
 }
@@ -1650,12 +1673,13 @@ function setPause(on) {
     if (on) { G.pauseAt = performance.now(); if (ac) ac.suspend(); }
     else {
       const d = performance.now() - G.pauseAt;
-      for (const t of teams) { t.lock += d; t.cpuAt += d; t.stunUntil += d; t.dodgeUntil += d; }
+      for (const t of teams) { t.lock += d; t.cpuAt += d; t.stunUntil += d; t.dodgeUntil += d; t.openAt += d; }
       G.cpuSkillAt += d; if (ac) ac.resume();
     }
   } catch (err) {}
 }
 function quit() {
+  if (G.phase !== "idle" && G.phase !== "over") track("quit", {m: G.camp ? "camp" : CFG.mode});
   G.run++; calm(); saveStats(); G.paused = false; G.phase = "idle"; G.pos = 0; freezePanels();
   $("paused").hidden = true; $("cut").hidden = true; banner("");
   $("clock").classList.remove("final", "paused"); $("clock").textContent = CFG.dur;
@@ -2001,6 +2025,36 @@ async function cloudInit() {
 }
 applyBank(); showScore();
 cloudInit();
+
+/* ---------- 匿名统计和意见反馈：只在部署到自己的服务器时生效，发往同域的 /t（见 deploy/nginx.conf） ---------- */
+var TRACK_ON = /^https?:$/.test(location.protocol) && !window.claude && !/claude/i.test(location.hostname);
+function devId() {
+  // 随机生成的设备编号，只用来数"有多少台设备回来再玩"，和任何人的身份无关
+  try {
+    let v = localStorage.getItem("wordtug.dev");
+    if (!v) { v = Math.random().toString(36).slice(2, 10); localStorage.setItem("wordtug.dev", v); }
+    return v;
+  } catch (err) { return "none"; }
+}
+function track(e, d) {
+  if (!TRACK_ON) return Promise.resolve(false);
+  try {
+    const q = new URLSearchParams({e, id: devId(), ...(d || {})});
+    return fetch("/t?" + q, {keepalive: true, cache: "no-store"}).then(r => r.status === 204, () => false);
+  } catch (err) { return Promise.resolve(false); }
+}
+if (TRACK_ON) { $("fb-line").hidden = false; track("open"); }
+$("fb-open").addEventListener("click", () => { $("fb-msg").textContent = ""; $("fb").hidden = false; $("fb-text").focus(); });
+$("fb-x").addEventListener("click", () => { $("fb").hidden = true; });
+$("fb-send").addEventListener("click", async () => {
+  const text = $("fb-text").value.trim();
+  if (!text) { $("fb-msg").textContent = "先写一点内容再发送。"; return; }
+  $("fb-send").disabled = true;
+  const ok = await track("fb", {t: text});
+  $("fb-send").disabled = false;
+  if (ok) { $("fb-text").value = ""; $("fb-msg").textContent = "收到了，谢谢！"; }
+  else $("fb-msg").textContent = "没发出去，请检查网络后再试一次。";
+});
 $("snd").addEventListener("click", () => {
   soundOn = !soundOn; $("snd").textContent = soundOn ? "声音 开" : "声音 关"; $("snd").setAttribute("aria-pressed", soundOn);
   if (master) master.gain.value = soundOn ? 1 : 0;
