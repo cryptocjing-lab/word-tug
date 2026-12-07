@@ -340,6 +340,15 @@ textarea{width:100%;border:2px solid var(--ink);border-radius:10px;padding:8px 1
 .readz{font-size:clamp(22px,4vw,48px);font-weight:700;color:var(--muted);text-align:center}
 span.word{display:inline-block}
 @media (prefers-reduced-motion:reduce){.panel.revenge::before{animation:none!important}}
+.panel.lucky::before,.panel.revenge::before{top:-21px;animation-name:badge}
+@keyframes badge{to{box-shadow:0 0 0 6px rgba(246,182,11,.45);transform:translateX(-50%) scale(1.03)}}
+.arena:has(.chant:not([hidden])) .banner{visibility:hidden}
+.overlay .card>.btns:last-child{position:sticky;bottom:0;z-index:1;background:var(--card);padding-block:8px;margin-block:-8px}
+@media (max-width:640px),(max-height:500px){.khint{display:none}}
+@media (max-width:640px) and (orientation:portrait){
+  .panel.lucky::before,.panel.revenge::before{top:3px;border-width:2px;padding:0 10px;font-size:12px}
+  .veil{right:auto;left:50%;transform:translateX(-50%);white-space:nowrap}
+}
 .chant{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:1vh;padding-top:3%;
   background:linear-gradient(rgba(22,33,58,.72),rgba(22,33,58,.35) 55%,rgba(22,33,58,0) 80%);pointer-events:none}
 .ch-cap{color:#fff;font-weight:900;font-size:clamp(14px,2.2vw,30px);background:var(--ink);border-radius:999px;padding:.15em 1em}
@@ -550,12 +559,12 @@ select,#who-new{font:inherit;border:2px solid var(--ink);border-radius:8px;paddi
     <div class="sk3" id="sk3"></div>
     <p class="note">对手放大招时，如果你的能量也满了，马上按自己的大招键可以<b>拼招</b>，把它抵消掉。放大招时，动物会把一个单词的字母一个个砸向对手，全班跟着一起拼。</p>
     <div class="teams">
-      <fieldset class="tcfg red"><legend>左边 · 答题 Q W E R · 大招 1</legend>
+      <fieldset class="tcfg red"><legend>左边<span class="khint"> · 答题 Q W E R · 大招 1</span></legend>
         <input id="name-red" maxlength="6" value="老虎队" aria-label="左边队伍的名字">
         <div class="pick" id="pick-red"></div>
         <p class="mine" id="mine-red"></p>
       </fieldset>
-      <fieldset class="tcfg blue"><legend id="lg-blue">右边 · 答题 U I O P · 大招 0</legend>
+      <fieldset class="tcfg blue"><legend id="lg-blue">右边<span class="khint"> · 答题 U I O P · 大招 0</span></legend>
         <input id="name-blue" maxlength="6" value="熊猫队" aria-label="右边队伍的名字">
         <div class="pick" id="pick-blue"></div>
         <p class="mine" id="mine-blue"></p>
@@ -1178,11 +1187,12 @@ function useSkill(t) {
 }
 /* 大招拼读的词：优先用这位同学本局答错过的，其次是本班难词，最后是刚答对的词 */
 function ultWord(t) {
-  const fresh = list => list.filter(w => !t.chanted.has(w[0]));
+  const shown = [T.red.q, T.blue.q, G.gold].map(q => q && q.word && q.word[0]);
+  const fresh = list => list.filter(w => !t.chanted.has(w[0]) && !shown.includes(w[0]));
   const mine = fresh([...t.misses.keys()]);
   let w = mine[mine.length - 1], why = "刚才答错的词";
   if (!w) { const h = fresh(hardOf(WORDS)).slice(0, 5); w = h[Math.floor(Math.random() * h.length)]; why = "本班难词"; }
-  if (!w) { w = t.lastWord || WORDS[Math.floor(Math.random() * WORDS.length)]; why = ""; }
+  if (!w) { w = (t.lastWord && !shown.includes(t.lastWord[0]) && t.lastWord) || WORDS[Math.floor(Math.random() * WORDS.length)]; why = ""; }
   t.chanted.add(w[0]);
   return [w, why];
 }
@@ -1312,18 +1322,19 @@ function answer(t, i, now) {
     if (!q || t.pending) return;
     t.total++; t.pending = true;
     if (i === q.answer) {
-      t.right++; t.streak++; t.best = Math.max(t.best, t.streak); stat(t, q.word, true);
+      const cold = t.slips > 0; t.right++; t.streak++; t.slips = 0; t.best = Math.max(t.best, t.streak); stat(t, q.word, true);
       t.btns[i].classList.add("ok"); t.lock = now + 350;
       t.lastWord = q.word;
-      const rt = (performance.now() - t.qAt) / 1000, quick = rt < 1.6, o = other(t);
+      const rt = (performance.now() - t.qAt) / 1000, quick = rt < 1.6 && !cold, o = other(t);   /* 刚答错后蒙对的不算闪电 */
       t.fast = Math.min(t.fast, rt);
       if (now - o.lastOk < 500) {
         o.lastOk = 0; gain(t, 1); gain(o, 1); paint(o); sparks(); sfx.gold();
         pop(t, "针锋相对！", true); cast("针锋相对！两边同时发力，各得 1 格能量");
       } else t.lastOk = now;
-      gain(t, q.lucky ? 2 : 1);
-      if (q.lucky) { t.el.classList.remove("lucky"); pop(t, "幸运！", true); cast(NAME[t.id] + "拿下幸运题，拉力翻倍！"); sfx.gold(); }
-      if (q.revenge) { t.el.classList.remove("revenge"); pop(t, "复仇成功！", true); cast(NAME[t.id] + "把刚才答错的 " + q.word[0] + " 拿下了！"); sfx.gold(); hype(t.id, 1200); }
+      /* 刚答错后紧接着答对的（cold），不享受幸运题和复仇题的翻倍，免得乱点占便宜 */
+      gain(t, q.lucky && !cold ? 2 : 1);
+      if (q.lucky && !cold) { t.el.classList.remove("lucky"); pop(t, "幸运！", true); cast(NAME[t.id] + "拿下幸运题，拉力翻倍！"); sfx.gold(); }
+      if (q.revenge && !cold) { t.el.classList.remove("revenge"); pop(t, "复仇成功！", true); cast(NAME[t.id] + "把刚才答错的 " + q.word[0] + " 拿下了！"); sfx.gold(); hype(t.id, 1200); }
       if (G.cpu && t.id === "red") say(q.word[0]);
       paint(t); sfx.pull(t.streak);
       if (t.streak === 3 || t.streak === 5 || t.streak === 8) {
@@ -1331,14 +1342,22 @@ function answer(t, i, now) {
         cast(NAME[t.id] + (t.streak === 3 ? "三连对，手感来了！" : t.streak === 5 ? "五连对，夯爆了！" : "八连对，根本停不下来！"));
       } else if (quick) bubble(t, "闪电！");
       else if (Math.random() < 0.35) bubble(t, YELL[Math.floor(Math.random() * YELL.length)]);
-      pull(t, (5 + Math.min(t.streak - 1, 4) + (quick ? 3 : 0)) * (G.frenzy ? 2 : 1) * (q.lucky || q.revenge ? 2 : 1));
+      pull(t, (5 + Math.min(t.streak - 1, 4) + (quick ? 3 : 0)) * (G.frenzy ? 2 : 1) * ((q.lucky || q.revenge) && !cold ? 2 : 1));
     } else {
       t.streak = 0; miss(t, q.word);
       t.btns[i].classList.add("no"); t.btns[q.answer].classList.add("ok");
       say(q.word[0]);
       if (G.camp && t.id === "red" && G.camp.shoes > 0) {
         G.camp.shoes--; t.veil.textContent = "防滑鞋生效，没有滑倒！"; t.veil.hidden = false; t.lock = now + 700; paint(t);
-      } else { t.veil.textContent = "滑倒了！1.5 秒后爬起来"; t.veil.hidden = false; t.lock = now + FREEZE; paint(t); slip(t); }
+      } else {
+        /* 连续答错（多半是在乱点）：第二次滑倒 3 秒，第三次起 4.5 秒，并各掉 1 格能量。电脑不算。 */
+        t.slips = G.cpu && t.id === "blue" ? 1 : (t.slips || 0) + 1;
+        const again = t.slips >= 2;
+        if (again && t.energy > 0) t.energy--;
+        const sec = Math.min(t.slips, 3) * FREEZE / 1000;
+        t.veil.textContent = again ? `又滑倒了！想好再选，${sec} 秒后爬起来` : "滑倒了！1.5 秒后爬起来";
+        t.veil.hidden = false; t.lock = now + sec * 1000; paint(t); slip(t);
+      }
     }
   } else if (G.phase === "gold") {
     if (!q || t.out) return;
@@ -1484,7 +1503,7 @@ function begin() {
   rig.classList.remove("finale"); rig.style.transform = "translateX(0%)";
   buildFigs(); fit(); P.length = 0;
   for (const t of teams) {
-    Object.assign(t, {streak:0, best:0, right:0, total:0, energy:0, lastOk:0, fast:Infinity, stun:false, stunUntil:0, dodgeUntil:0, q:null, pending:false, out:false, queue:[]});
+    Object.assign(t, {slips:0, streak:0, best:0, right:0, total:0, energy:0, lastOk:0, fast:Infinity, stun:false, stunUntil:0, dodgeUntil:0, q:null, pending:false, out:false, queue:[]});
     t.misses = new Map(); t.revenge = new Set(); t.chanted = new Set(); t.lastWord = null; t.el.classList.remove("gold", "dim"); t.veil.hidden = true; paint(t);
   }
   $("start").hidden = true; $("over").hidden = true; $("cut").hidden = true;
@@ -1656,7 +1675,7 @@ $("reset-score").addEventListener("click", () => { SCORE.red = 0; SCORE.blue = 0
 $("to-pick").addEventListener("click", () => {
   if (!applyBank()) return;
   G.cpu = CFG.mode !== "pvp";
-  $("lg-blue").textContent = G.cpu ? "右边 · 电脑来玩" : "右边 · 答题 U I O P · 大招 0";
+  $("lg-blue").innerHTML = G.cpu ? "右边 · 电脑来玩" : '右边<span class="khint"> · 答题 U I O P · 大招 0</span>';
   for (const t of teams) { t.queue = []; showQ(t, makeQ(t)); t.q = null; }
   modeClass(); fit();
   $("setup").hidden = true; $("start").hidden = false;
@@ -1781,6 +1800,7 @@ function campStars() {
 const starText = n => "★".repeat(n) + "☆".repeat(3 - n);
 let LEVELS = [];
 function openCamp() {
+  banner("");
   if (!G.bankList) return;
   LEVELS = campLevels(G.bankList);
   const st = campStars();
